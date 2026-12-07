@@ -45,7 +45,7 @@ export default function DepartmentMenu() {
                 <div key={d.id}>
                   <p className="px-2 text-[10px] uppercase tracking-widest text-purple-500/80 mb-1.5">{d.label}</p>
                   <div className="space-y-0.5">
-                    {d.items.map((item) =>
+                    {d.items.filter((item) => !item.roles || item.roles.includes(user?.role)).map((item) =>
                       item.soon ? (
                         <span key={item.label} className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-gray-600">
                           {item.label}

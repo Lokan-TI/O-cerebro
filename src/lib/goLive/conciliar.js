@@ -1,40 +1,18 @@
 import { getEmpresaLabel } from "@/lib/empresaLabels";
+import { CLASSES_FICHA, FILIAL_TOTVS, GO_LIVE, TOLERANCIA } from "./regras";
 
-// Mês do go-live: o que cada ficha vinha faturando no Sisloc é comparado com o que o TOTVS faturou nele.
-// Só entra no "vinha faturando" a ficha cuja última fatura cobria até outubro ou novembro (ativaDesde em diante).
-export const GO_LIVE = { start: "2026-11-01", end: "2026-11-30", ativaDesde: "2026-10-01", rotulo: "novembro/2026" };
-
-// Empresa do Sisloc → filial do TOTVS (a mesma tabela usada na migração).
-export const FILIAL_TOTVS = { 4: "0101", 7: "0102", 8: "0103", 9: "0104", 11: "0105", 10: "0106", 13: "0108", 12: "0201" };
-
-export const SITUACOES = [
-  { id: "sem_faturamento", label: "Sem faturamento no TOTVS", cor: "text-red-400" },
-  { id: "a_menos", label: "Faturou a menos", cor: "text-red-300" },
-  { id: "a_mais", label: "Faturou a mais", cor: "text-amber-400" },
-  { id: "igual", label: "Sem diferença", cor: "text-green-400" },
-  { id: "sem_referencia", label: "Sem valor de referência no Sisloc", cor: "text-gray-400" },
-  { id: "so_totvs", label: "Só no TOTVS", cor: "text-sky-400" },
-  { id: "aguardando", label: "Aguardando extração", cor: "text-gray-500" },
-];
-export const COM_DIFERENCA = ["sem_faturamento", "a_menos", "a_mais"];
-
-export const CLASSE_FICHA = {
-  a_faturar: "Vinha faturando",
-  coberta: "Já faturada no Sisloc além do mês",
-  parada: "Sem fatura desde antes de outubro",
-  sem_fatura: "Nunca faturada no Sisloc",
-  encerrada: "Encerrada no mês",
-};
+const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
 
 // Valor de referência da ficha: a última fatura não complementar gerada no Sisloc até o fim do mês do go-live.
+// Ficha com fatura gerada no próprio Sisloc dentro do mês já teve o mês faturado lá.
 function ficha(f) {
-  const doMes = f.faturas.filter((x) => !x.complementar);
-  const ref = doMes[doMes.length - 1] || f.fatura_anterior;
-  const classe = f.situacao === "encerrada" ? "encerrada" : !ref ? "sem_fatura"
+  const noMes = f.faturas.filter((x) => !x.complementar);
+  const ref = noMes[noMes.length - 1] || f.fatura_anterior;
+  const classe = f.situacao === "encerrada" ? "encerrada" : noMes.length ? "faturada_sisloc" : !ref ? "sem_fatura"
     : ref.dt_fim >= GO_LIVE.end ? "coberta" : !ref.dt_fim || ref.dt_fim < GO_LIVE.ativaDesde ? "parada" : "a_faturar";
   return {
-    id: f.cd_controle, numero: f.numero, abertura: f.dt_pedido, encerramento: f.dt_enc_ficha, cobranca: f.cobranca,
-    classe, valor: ref?.valor || 0, geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null, par: null,
+    id: f.cd_controle, numero: f.numero, encerramento: f.dt_enc_ficha, cobranca: f.cobranca, classe,
+    valor: ref?.valor || 0, geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null, par: null,
   };
 }
 
@@ -46,7 +24,7 @@ export function conciliar(fichas, extracao) {
   const temLegado = !!extracao?.temLegado;
   const cobertura = new Map((extracao?.cobertura || []).map((c) => [c.filial, c]));
   const filiais = new Map();
-  const filial = (cod) => filiais.get(cod) || filiais.set(cod, { filial: cod, sisloc: "", totvs: cobertura.get(cod)?.nome || "", ...(cobertura.get(cod) || { ref: 0, extraidos: 0, status: "pendente" }) }).get(cod);
+  const filial = (cod) => filiais.get(cod) || filiais.set(cod, { filial: cod, sisloc: "", totvs: "", ref: 0, extraidos: 0, status: "pendente", ...cobertura.get(cod) }).get(cod);
   const grupos = new Map();
   const grupo = (fil, cod, nome) => {
     const key = `${fil}|${cod.slice(0, 8)}`;
@@ -66,9 +44,8 @@ export function conciliar(fichas, extracao) {
     const g = grupo(i.filial, i.cliente, i.nome);
     if (!g.fichas.length) { g.cod = i.cliente; g.nome = i.nome; }
     const num = i.projeto || `sem nº (pedido ${i.pedido})`;
-    const p = g.projetos.get(num) || g.projetos.set(num, { numero: num, legado: i.legado, mes: 0, depois: 0, itens: 0, pedidos: new Map(), par: null }).get(num);
+    const p = g.projetos.get(num) || g.projetos.set(num, { numero: num, legado: i.legado, mes: 0, depois: 0, pedidos: new Map(), par: null }).get(num);
     if (i.emissao > GO_LIVE.end) p.depois += i.valor; else p.mes += i.valor;
-    p.itens++;
     p.pedidos.set(i.pedido, i.emissao);
     const k = i.cliente.slice(0, 8);
     (filiaisDoCliente.get(k) || filiaisDoCliente.set(k, new Set()).get(k)).add(i.filial);
@@ -77,23 +54,23 @@ export function conciliar(fichas, extracao) {
   const linhas = [...grupos.values()].map((g) => {
     const projetos = [...g.projetos.values()];
     const comparados = temLegado ? projetos.filter((p) => p.legado) : projetos;
-    const esperado = g.fichas.reduce((t, f) => t + (f.classe === "a_faturar" ? f.valor : 0), 0);
-    const comparado = comparados.reduce((t, p) => t + p.mes, 0);
-    const novos = temLegado ? projetos.reduce((t, p) => t + (p.legado ? 0 : p.mes), 0) : 0;
+    const esperado = soma(g.fichas.filter((f) => f.classe === "a_faturar"), "valor");
+    const comparado = soma(comparados, "mes");
+    const depois = soma(comparados, "depois");
     // Ficha e projeto com o mesmo valor no mês ficam marcados como par: o que sobra é onde está a diferença.
     for (const f of g.fichas) {
-      const p = f.classe === "a_faturar" && comparados.find((x) => !x.par && Math.abs(x.mes - f.valor) < 0.01);
+      const p = f.classe === "a_faturar" && comparados.find((x) => !x.par && Math.abs(x.mes - f.valor) <= TOLERANCIA);
       if (p) { f.par = p.numero; p.par = f.numero; }
     }
     const completa = filial(g.filial).status === "concluida";
     const dif = comparado - esperado;
     const situacao = esperado > 0
-      ? (comparado === 0 ? (completa ? "sem_faturamento" : "aguardando") : Math.abs(dif) < 0.01 ? "igual" : dif < 0 ? "a_menos" : "a_mais")
+      ? (comparado > 0 ? (Math.abs(dif) <= TOLERANCIA ? "igual" : dif < 0 ? "a_menos" : "a_mais") : depois > 0 ? "faturado_depois" : completa ? "sem_faturamento" : "aguardando")
       : g.fichas.length ? "sem_referencia" : "so_totvs";
     return {
       key: g.key, filial: g.filial, cod: g.cod.startsWith("S") ? "" : g.cod, nome: g.nome, fichas: g.fichas, projetos,
-      abertas: g.fichas.filter((f) => f.classe !== "encerrada").length, esperado, comparado, novos,
-      depois: projetos.reduce((t, p) => t + p.depois, 0), dif, situacao, parcial: !completa,
+      abertas: g.fichas.filter((f) => f.classe !== "encerrada").length, esperado, comparado, depois, dif, situacao, parcial: !completa,
+      novos: temLegado ? soma(projetos.filter((p) => !p.legado), "mes") : 0,
       outrasFiliais: comparado === 0 && esperado > 0 ? [...(filiaisDoCliente.get(g.cod.slice(0, 8)) || [])].filter((x) => x !== g.filial) : [],
     };
   });
@@ -101,13 +78,20 @@ export function conciliar(fichas, extracao) {
   return { linhas, temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
 }
 
-// Quantidade de clientes e soma da diferença de uma situação, separando as filiais com extração completa
-// (conclusivo) das filiais com extração parcial (provisório).
+// Clientes e soma da diferença de uma situação, separando as filiais com extração completa (conclusivo) das
+// filiais com extração parcial ou sem extração (provisório).
 export function somar(linhas, situacao) {
   const t = { n: 0, valor: 0, nParcial: 0, valorParcial: 0 };
   for (const l of linhas) {
     if (l.situacao !== situacao) continue;
     if (l.parcial) { t.nParcial++; t.valorParcial += l.dif; } else { t.n++; t.valor += l.dif; }
   }
+  return t;
+}
+
+// Quantidade de fichas e valor da última fatura por classe: toda ficha do mês aparece em uma delas.
+export function fichasPorClasse(linhas) {
+  const t = Object.fromEntries(CLASSES_FICHA.map((c) => [c.id, { n: 0, valor: 0 }]));
+  for (const l of linhas) for (const f of l.fichas) { t[f.classe].n++; t[f.classe].valor += f.valor; }
   return t;
 }

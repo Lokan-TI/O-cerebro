@@ -1,12 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { invokeFichasStatus } from "@/components/erp/fichasStatusApi";
-import { GO_LIVE } from "./conciliar";
+import { GO_LIVE } from "./regras";
 import { parseExtracao } from "./parseExtracao";
-
-export const brl = (v) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
-export const br = (d) => (d ? d.split("-").reverse().join("/") : "—");
-export const erroMsg = (e) => e?.response?.data?.error || e?.message || String(e);
 
 // Fichas de locação do Sisloc no mês do go-live: abertas no fim do mês e encerradas dentro dele.
 async function carregarFichas(sourceId) {
@@ -43,8 +39,9 @@ export async function enviarExtracao(file, user) {
   });
 }
 
-export default function useGoLiveDados(sourceId) {
-  const fichas = useQuery({ queryKey: ["golive-fichas", sourceId || "env"], queryFn: () => carregarFichas(sourceId), staleTime: 10 * 60 * 1000 });
-  const extracao = useQuery({ queryKey: ["golive-extracao"], queryFn: carregarExtracao, staleTime: Infinity });
+// A consulta das fichas já repete sozinha quando o Sisloc demora; não repete de novo aqui.
+export default function useGoLiveDados(sourceId, enabled) {
+  const fichas = useQuery({ queryKey: ["golive-fichas", sourceId || "env"], queryFn: () => carregarFichas(sourceId), staleTime: 10 * 60 * 1000, retry: false, enabled });
+  const extracao = useQuery({ queryKey: ["golive-extracao"], queryFn: carregarExtracao, staleTime: Infinity, enabled });
   return { fichas, extracao };
 }

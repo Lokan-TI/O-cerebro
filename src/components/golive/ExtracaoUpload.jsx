@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Loader2, Upload } from "lucide-react";
 import { fmtNum } from "@/lib/erpFormat";
-import { brl, enviarExtracao, erroMsg } from "@/lib/goLive/useGoLiveDados";
+import { brl, erroMsg } from "@/lib/goLive/formato";
+import { enviarExtracao } from "@/lib/goLive/useGoLiveDados";
 
 // Última extração do TOTVS em uso no painel e o envio de uma nova (só administradores enviam).
 export default function ExtracaoUpload({ extracao, user, podeEnviar }) {

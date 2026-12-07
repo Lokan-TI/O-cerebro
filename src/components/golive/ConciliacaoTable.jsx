@@ -1,8 +1,8 @@
 import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { fmtNum } from "@/lib/erpFormat";
-import { SITUACOES } from "@/lib/goLive/conciliar";
-import { brl } from "@/lib/goLive/useGoLiveDados";
+import { SITUACOES } from "@/lib/goLive/regras";
+import { brl } from "@/lib/goLive/formato";
 import ConciliacaoDetalhe from "./ConciliacaoDetalhe";
 
 const SIT = Object.fromEntries(SITUACOES.map((s) => [s.id, s]));

@@ -1,5 +1,7 @@
-import { CLASSE_FICHA } from "@/lib/goLive/conciliar";
-import { br, brl } from "@/lib/goLive/useGoLiveDados";
+import { CLASSES_FICHA } from "@/lib/goLive/regras";
+import { br, brl } from "@/lib/goLive/formato";
+
+const CLASSE_FICHA = Object.fromEntries(CLASSES_FICHA.map((c) => [c.id, c.label]));
 
 const par = (v) => (v ? <span className="text-green-400">= {v}</span> : <span className="text-gray-600">sem par</span>);
 

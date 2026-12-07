@@ -5,21 +5,26 @@ import { useAuth } from "@/lib/AuthContext";
 import { isAdmin } from "@/lib/access";
 import { useErpSource, ALL_SOURCES_ID } from "@/lib/ErpSourceContext";
 import { fmtNum } from "@/lib/erpFormat";
-import { COM_DIFERENCA, GO_LIVE, SITUACOES, conciliar } from "@/lib/goLive/conciliar";
-import useGoLiveDados, { erroMsg } from "@/lib/goLive/useGoLiveDados";
+import { conciliar } from "@/lib/goLive/conciliar";
+import { COM_DIFERENCA, GO_LIVE, SITUACOES } from "@/lib/goLive/regras";
+import { erroMsg } from "@/lib/goLive/formato";
+import useGoLiveDados from "@/lib/goLive/useGoLiveDados";
 import ExtracaoUpload from "@/components/golive/ExtracaoUpload";
 import CoberturaFiliais from "@/components/golive/CoberturaFiliais";
 import GoLiveKpis from "@/components/golive/GoLiveKpis";
+import FichasClasses from "@/components/golive/FichasClasses";
 import ConciliacaoTable from "@/components/golive/ConciliacaoTable";
 
 const field = "bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white";
+const aviso = "border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2";
 
 // Acompanhamento do go-live: o que cada cliente vinha faturando no Sisloc x o que o TOTVS faturou no mês.
 export default function GoLiveTotvs() {
   const { user } = useAuth();
   const { selectedSource } = useErpSource();
   const sourceId = selectedSource?.id && selectedSource.id !== ALL_SOURCES_ID ? selectedSource.id : undefined;
-  const { fichas, extracao } = useGoLiveDados(sourceId);
+  const podeVer = isAdmin(user) || user?.role === "gestor";
+  const { fichas, extracao } = useGoLiveDados(sourceId, podeVer);
   const [filial, setFilial] = useState(null);
   const [situacao, setSituacao] = useState("diferenca");
   const [busca, setBusca] = useState("");
@@ -32,7 +37,7 @@ export default function GoLiveTotvs() {
       && (!q || l.nome.toLowerCase().includes(q) || l.cod.includes(q) || l.fichas.some((f) => String(f.numero).includes(q)) || l.projetos.some((p) => p.numero.includes(q))));
   }, [daFilial, situacao, busca]);
 
-  if (!isAdmin(user) && user?.role !== "gestor") return <Navigate to="/ErpCrmDashboard?tab=executiva" replace />;
+  if (!podeVer) return <Navigate to="/ErpCrmDashboard?tab=executiva" replace />;
   const erro = fichas.error || extracao.error;
   const parciais = dados?.filiais.filter((f) => f.status === "parcial") || [];
 
@@ -53,19 +58,20 @@ export default function GoLiveTotvs() {
       {dados && extracao.data && (
         <>
           {!dados.temLegado && (
-            <div className="border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2">
+            <div className={aviso}>
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Esta extração não traz o Cont.Legado. Sem ele não dá para separar o projeto importado do Sisloc do contrato feito direto no TOTVS, nem ligar cada projeto à sua ficha: a comparação está por cliente, e o "faturou a mais" inclui contratos novos. Envie a extração com as colunas Filial, Nro. Projeto e Cont.Legado para o painel separar.</span>
+              <span>Esta extração não traz o Cont.Legado. Sem ele não dá para separar o projeto importado do Sisloc do contrato feito direto no TOTVS, nem ligar cada projeto à sua ficha: a comparação está por cliente, e o faturamento de contratos novos entra junto no valor do TOTVS. Envie a extração com as colunas Filial, Nro. Projeto e Cont.Legado para o painel separar.</span>
             </div>
           )}
           {parciais.length > 0 && (
-            <div className="border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2">
+            <div className={aviso}>
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Extração parcial em {parciais.map((f) => `${f.filial} (${fmtNum(f.extraidos)} de ${fmtNum(f.ref)} pedidos)`).join(", ")}. Nessas filiais os valores são provisórios e quem ainda não tem pedido aparece como "Aguardando extração".</span>
+              <span>Extração parcial em {parciais.map((f) => (f.ref ? `${f.filial} (${fmtNum(f.extraidos)} de ${fmtNum(f.ref)} pedidos)` : f.filial)).join(", ")}. Nessas filiais os valores são provisórios e quem ainda não tem pedido aparece como "Aguardando extração".</span>
             </div>
           )}
           <CoberturaFiliais filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
           <GoLiveKpis linhas={daFilial} temLegado={dados.temLegado} />
+          <FichasClasses linhas={daFilial} />
 
           <div className="flex flex-wrap items-center gap-3">
             <select value={situacao} onChange={(e) => setSituacao(e.target.value)} className={field}>
@@ -81,7 +87,7 @@ export default function GoLiveTotvs() {
           </div>
           <ConciliacaoTable linhas={visiveis} temLegado={dados.temLegado} />
           <p className="text-xs text-gray-500">
-            Vinha faturando = última fatura não complementar da ficha aberta no Sisloc, quando ela cobria até outubro ou novembro de 2026. Ficam fora desse valor as fichas encerradas no mês, as nunca faturadas, as sem fatura desde antes de outubro e as já faturadas no Sisloc além de novembro (aparecem no detalhe do cliente). Pedidos emitidos depois de novembro não entram na diferença.
+            Vinha faturando = última fatura não complementar da ficha aberta no Sisloc, quando ela cobria até outubro ou novembro de 2026 e a ficha não foi faturada no próprio Sisloc em novembro. As demais fichas ficam fora desse valor e aparecem no quadro de fichas e no detalhe do cliente. Diferença de até R$ 1,00 conta como sem diferença (arredondamento). Pedidos emitidos depois de novembro não entram na diferença.
           </p>
         </>
       )}
