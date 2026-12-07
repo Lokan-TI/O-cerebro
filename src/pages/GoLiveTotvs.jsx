@@ -18,7 +18,7 @@ import ConciliacaoTable from "@/components/golive/ConciliacaoTable";
 const field = "bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white";
 const aviso = "border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2";
 
-// Acompanhamento do go-live: o que cada cliente vinha faturando no Sisloc x o que o TOTVS faturou no mês.
+// Acompanhamento do go-live: fichas de locação do Sisloc x projetos do TOTVS importados delas (Cont.Legado).
 export default function GoLiveTotvs() {
   const { user } = useAuth();
   const { selectedSource } = useErpSource();
@@ -46,7 +46,7 @@ export default function GoLiveTotvs() {
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Mês de {GO_LIVE.rotulo}: o valor que as fichas abertas vinham faturando por período no Sisloc, comparado com os pedidos emitidos no TOTVS no mês, por cliente dentro de cada filial. Nada é alterado em nenhum dos sistemas.
+          Mês de {GO_LIVE.rotulo}: o valor que as fichas de locação vinham faturando no Sisloc, comparado com o que o TOTVS faturou nos projetos com Cont.Legado (importados do Sisloc). Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 
@@ -66,7 +66,7 @@ export default function GoLiveTotvs() {
           {parciais.length > 0 && (
             <div className={aviso}>
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Extração parcial em {parciais.map((f) => (f.ref ? `${f.filial} (${fmtNum(f.extraidos)} de ${fmtNum(f.ref)} pedidos)` : f.filial)).join(", ")}. Nessas filiais os valores são provisórios e quem ainda não tem pedido aparece como "Aguardando extração".</span>
+              <span>Extração parcial em {parciais.map((f) => (f.ref ? `${f.filial} (${fmtNum(f.extraidos)} de ${fmtNum(f.ref)} pedidos)` : f.filial)).join(", ")}.{dados.temLegado && ' Nessas filiais os valores são provisórios e quem ainda não tem pedido aparece como "Aguardando extração".'}</span>
             </div>
           )}
           <CoberturaFiliais filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
