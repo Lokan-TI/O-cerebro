@@ -5,6 +5,13 @@ const day = (v: unknown) => (v ? new Date(v as string).toISOString().slice(0, 10
 const t = (v: unknown) => String(v ?? '').trim();
 // AAAAMMDD: o SQL Server lê igual em qualquer idioma de sessão (AAAA-MM-DD depende do DATEFORMAT).
 const sqlDate = (iso: string) => iso.replaceAll('-', '');
+// Código do cliente no TOTVS (Protheus): os 8 primeiros dígitos do CNPJ ou, sem CNPJ válido, do CPF — a mesma
+// regra de identidade do saneamento (shared/totvsMigration.ts). Vazio sem documento de 11 ou 14 dígitos.
+const codTotvs = (cnpj: unknown, cpf: unknown) => {
+  const [a, b] = [cnpj, cpf].map((v) => String(v ?? '').replace(/\D/g, ''));
+  const doc = a.length === 11 || a.length === 14 ? a : b;
+  return doc.length === 11 || doc.length === 14 ? doc.slice(0, 8) : '';
+};
 
 /** Dia AAAA-MM-DD que existe no calendário, ou null — a data entra no SQL, então só passa data de verdade. */
 export function isoDay(v: unknown) {
@@ -29,7 +36,7 @@ export async function fichasPeriodo(source: Record<string, unknown>, o: { start:
   const fichas = await run(`SELECT TOP ${o.limit} f.cd_controle, f.numero_prefixo, f.numero, f.numero_sufixo, f.cd_empresa,
       COALESCE(NULLIF(LTRIM(RTRIM(e.nm_fan_empresa)), ''), CONCAT('Empresa ', f.cd_empresa)) AS nm_empresa, f.cd_pessoa,
       COALESCE(NULLIF(LTRIM(RTRIM(p.nm_pessoa)), ''), NULLIF(LTRIM(RTRIM(p.nm_fan_pessoa)), ''), CONCAT('Cliente ', f.cd_pessoa)) AS nm_pessoa,
-      f.dt_pedido, f.dt_enc_ficha, cf.ds_calcfat, ant.dt_geracao AS ant_geracao, ant.dt_fim AS ant_fim, ant.vl_fatura AS ant_valor
+      p.nr_cnpj_pessoa, p.nr_cpf_pessoa, f.dt_pedido, f.dt_enc_ficha, cf.ds_calcfat, ant.dt_geracao AS ant_geracao, ant.dt_fim AS ant_fim, ant.vl_fatura AS ant_valor
     FROM fich_loc f WITH (NOLOCK)
     LEFT JOIN pessoa p WITH (NOLOCK) ON p.cd_pessoa = f.cd_pessoa
     LEFT JOIN empresa e WITH (NOLOCK) ON e.cd_empresa = f.cd_empresa
@@ -75,6 +82,7 @@ export async function fichasPeriodo(source: Record<string, unknown>, o: { start:
         nm_empresa: t(r.nm_empresa),
         situacao: enc && enc <= o.end ? 'encerrada' : 'aberta',
         cd_pessoa: t(r.cd_pessoa),
+        cod_totvs: codTotvs(r.nr_cnpj_pessoa, r.nr_cpf_pessoa),
         nm_pessoa: t(r.nm_pessoa),
         dt_pedido: day(r.dt_pedido),
         dt_enc_ficha: enc,

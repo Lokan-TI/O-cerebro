@@ -10,7 +10,8 @@ const cmp = (a, b) => a.localeCompare(b, "pt-BR");
 // Relatório para a análise de faturamento de um período: as fichas de locação que seguiam abertas no fim dele
 // (deveriam estar sendo renovadas) e as encerradas dentro dele, uma linha por ficha com o valor das faturas
 // geradas no período e o da última fatura anterior a ele (o que a ficha vinha faturando e até quando estava
-// coberta). A segunda aba traz as faturas do período uma a uma.
+// coberta). A segunda aba traz as faturas do período uma a uma. O cliente sai também com o código do TOTVS
+// (8 primeiros dígitos do CPF/CNPJ), para localizá-lo no Protheus.
 export async function exportFichasPeriodo(sourceId, cdEmpresa, start, end, onProgress) {
   const fichas = [];
   for (let after = 0, more = true; more;) {
@@ -31,7 +32,7 @@ export async function exportFichasPeriodo(sourceId, cdEmpresa, start, end, onPro
   for (const f of fichas) {
     const ficha = {
       "Filial": getEmpresaLabel(f.cd_empresa, f.nm_empresa), "Nº ficha": f.numero, "ID ficha": f.cd_controle,
-      "Situação no período": SITUACAO[f.situacao], "Cód. cliente": f.cd_pessoa, "Cliente": f.nm_pessoa,
+      "Situação no período": SITUACAO[f.situacao], "Cód. cliente": f.cd_pessoa, "Cód. cliente TOTVS": f.cod_totvs, "Cliente": f.nm_pessoa,
     };
     const valor = f.faturas.reduce((s, x) => s + x.valor, 0);
     linhas.push({
