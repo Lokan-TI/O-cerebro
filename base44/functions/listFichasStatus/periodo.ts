@@ -5,12 +5,13 @@ const day = (v: unknown) => (v ? new Date(v as string).toISOString().slice(0, 10
 const t = (v: unknown) => String(v ?? '').trim();
 // AAAAMMDD: o SQL Server lê igual em qualquer idioma de sessão (AAAA-MM-DD depende do DATEFORMAT).
 const sqlDate = (iso: string) => iso.replaceAll('-', '');
-// Código do cliente no TOTVS (Protheus), como ele está cadastrado lá: os 8 primeiros dígitos do CNPJ (raiz) ou,
-// para pessoa física, os 9 primeiros do CPF (sem os dois verificadores). Vazio sem documento de 11 ou 14 dígitos.
+// Código do cliente no TOTVS (Protheus), regra definida pelo negócio: os 8 primeiros dígitos do CNPJ ou, sem CNPJ
+// válido, do CPF — a mesma regra de identidade do saneamento (shared/totvsMigration.ts). Vazio sem documento de
+// 11 ou 14 dígitos.
 const codTotvs = (cnpj: unknown, cpf: unknown) => {
   const [a, b] = [cnpj, cpf].map((v) => String(v ?? '').replace(/\D/g, ''));
   const doc = a.length === 11 || a.length === 14 ? a : b;
-  return doc.length === 14 ? doc.slice(0, 8) : doc.length === 11 ? doc.slice(0, 9) : '';
+  return doc.length === 11 || doc.length === 14 ? doc.slice(0, 8) : '';
 };
 
 /** Dia AAAA-MM-DD que existe no calendário, ou null — a data entra no SQL, então só passa data de verdade. */

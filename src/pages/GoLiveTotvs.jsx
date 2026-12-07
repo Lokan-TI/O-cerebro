@@ -60,7 +60,7 @@ export default function GoLiveTotvs() {
           {!dados.temLegado && (
             <div className={aviso}>
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Esta extração não traz o Cont.Legado. Sem ele não dá para separar o projeto importado do Sisloc do contrato feito direto no TOTVS, nem ligar cada projeto à sua ficha: a comparação está por cliente, e o faturamento de contratos novos entra junto no valor do TOTVS. Envie a extração com as colunas Filial, Nro. Projeto e Cont.Legado para o painel separar.</span>
+              <span>Esta extração não traz a coluna Cont.Legado. A comparação com o Sisloc só vale para os projetos que têm Cont.Legado (importados do Sisloc); os demais são contratos feitos direto no TOTVS. Sem a coluna o painel não compara nada. Envie a extração com as colunas Filial, Nro. Projeto e Cont.Legado.</span>
             </div>
           )}
           {parciais.length > 0 && (
@@ -70,9 +70,11 @@ export default function GoLiveTotvs() {
             </div>
           )}
           <CoberturaFiliais filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
-          <GoLiveKpis linhas={daFilial} temLegado={dados.temLegado} />
           <FichasClasses linhas={daFilial} />
 
+          {dados.temLegado && (
+          <>
+          <GoLiveKpis linhas={daFilial} temLegado={dados.temLegado} />
           <div className="flex flex-wrap items-center gap-3">
             <select value={situacao} onChange={(e) => setSituacao(e.target.value)} className={field}>
               <option value="diferenca">Com diferença</option>
@@ -89,6 +91,8 @@ export default function GoLiveTotvs() {
           <p className="text-xs text-gray-500">
             Vinha faturando = última fatura não complementar da ficha aberta no Sisloc, quando ela cobria até outubro ou novembro de 2026 e a ficha não foi faturada no próprio Sisloc em novembro. As demais fichas ficam fora desse valor e aparecem no quadro de fichas e no detalhe do cliente. Diferença de até R$ 1,00 conta como sem diferença (arredondamento). Pedidos emitidos depois de novembro não entram na diferença.
           </p>
+          </>
+          )}
         </>
       )}
       {dados && !extracao.isLoading && !extracao.data && !erro && <div className="text-gray-500 text-center py-12">Envie a planilha de pedidos extraída do TOTVS para montar a comparação.</div>}

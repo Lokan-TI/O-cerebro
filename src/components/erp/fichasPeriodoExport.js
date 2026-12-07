@@ -11,7 +11,7 @@ const cmp = (a, b) => a.localeCompare(b, "pt-BR");
 // (deveriam estar sendo renovadas) e as encerradas dentro dele, uma linha por ficha com o valor das faturas
 // geradas no período e o da última fatura anterior a ele (o que a ficha vinha faturando e até quando estava
 // coberta). A segunda aba traz as faturas do período uma a uma. O cliente sai também com o código do TOTVS
-// (8 primeiros dígitos do CNPJ ou 9 primeiros do CPF), para localizá-lo no Protheus.
+// (8 primeiros dígitos do CPF/CNPJ), para localizá-lo no Protheus.
 export async function exportFichasPeriodo(sourceId, cdEmpresa, start, end, onProgress) {
   const fichas = [];
   for (let after = 0, more = true; more;) {
