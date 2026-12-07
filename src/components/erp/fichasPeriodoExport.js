@@ -9,7 +9,8 @@ const cmp = (a, b) => a.localeCompare(b, "pt-BR");
 
 // Relatório para a análise de faturamento de um período: as fichas de locação que seguiam abertas no fim dele
 // (deveriam estar sendo renovadas) e as encerradas dentro dele, uma linha por ficha com o valor das faturas
-// geradas no período. A segunda aba traz essas faturas uma a uma.
+// geradas no período e o da última fatura anterior a ele (o que a ficha vinha faturando e até quando estava
+// coberta). A segunda aba traz as faturas do período uma a uma.
 export async function exportFichasPeriodo(sourceId, cdEmpresa, start, end, onProgress) {
   const fichas = [];
   for (let after = 0, more = true; more;) {
@@ -35,10 +36,10 @@ export async function exportFichasPeriodo(sourceId, cdEmpresa, start, end, onPro
     const valor = f.faturas.reduce((s, x) => s + x.valor, 0);
     linhas.push({
       ...ficha, "Abertura": brDate(f.dt_pedido), "Encerramento": brDate(f.dt_enc_ficha), "Modalidade de cobrança": f.cobranca,
-      "Faturas no período": f.faturas.length, "Vl. faturado no período": valor,
-      "Fatura anterior ao período (geração)": brDate(f.fatura_anterior?.dt_geracao),
-      "Fatura anterior ao período (cobre até)": brDate(f.fatura_anterior?.dt_fim),
-      "Vl. fatura anterior ao período": f.fatura_anterior ? f.fatura_anterior.valor : "",
+      "Faturas geradas no período": f.faturas.length, "Vl. faturas geradas no período": valor,
+      "Última fatura antes do período (geração)": brDate(f.fatura_anterior?.dt_geracao),
+      "Última fatura antes do período (cobre até)": brDate(f.fatura_anterior?.dt_fim),
+      "Vl. última fatura antes do período": f.fatura_anterior ? f.fatura_anterior.valor : "",
     });
     for (const x of f.faturas) {
       faturas.push({
