@@ -23,6 +23,7 @@ import Produtos from './pages/Produtos.jsx';
 import ArquivoSisloc from './pages/ArquivoSisloc.jsx';
 import Configuracoes from './pages/Configuracoes.jsx';
 import OAuthConsent from './pages/OAuthConsent.jsx';
+import GoLiveTotvs from './pages/GoLiveTotvs.jsx';
 import { ErpSourceProvider } from '@/lib/ErpSourceContext';
 import { ErpSnapshotProvider } from '@/lib/ErpSnapshotContext';
 import { EmpresaFilterProvider } from '@/lib/EmpresaFilterContext';
@@ -121,6 +122,11 @@ const AuthenticatedApp = () => {
       <Route path="/DetalhamentoFinanceiro" element={
         <LayoutWrapper currentPageName="DetalhamentoFinanceiro">
           <DetalhamentoFinanceiro />
+        </LayoutWrapper>
+      } />
+      <Route path="/GoLiveTotvs" element={
+        <LayoutWrapper currentPageName="GoLiveTotvs">
+          <GoLiveTotvs />
         </LayoutWrapper>
       } />
       <Route path="/Produtos" element={

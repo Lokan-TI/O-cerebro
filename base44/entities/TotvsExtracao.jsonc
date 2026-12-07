@@ -1,0 +1,71 @@
+{
+  "name": "TotvsExtracao",
+  "type": "object",
+  "properties": {
+    "file_uri": {
+      "type": "string",
+      "description": "Planilha de pedidos extra\u00edda do TOTVS (arquivo privado)"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "itens": {
+      "type": "number",
+      "default": 0
+    },
+    "pedidos": {
+      "type": "number",
+      "default": 0
+    },
+    "projetos": {
+      "type": "number",
+      "default": 0
+    },
+    "valor_total": {
+      "type": "number",
+      "default": 0
+    },
+    "tem_cont_legado": {
+      "type": "boolean",
+      "default": false,
+      "description": "A planilha traz a coluna Cont.Legado (projeto importado do Sisloc)"
+    },
+    "enviado_por": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "file_uri"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

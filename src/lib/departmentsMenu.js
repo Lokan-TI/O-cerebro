@@ -48,6 +48,7 @@ export const DEPARTMENTS = [
     items: [
       { label: "DRE, balancete e ralos financeiros", to: "/DetalhamentoFinanceiro" },
       { label: "Financeiro (CAR/CAP)", to: "/ErpCrmDashboard?tab=financeiro" },
+      { label: "Go-live TOTVS (Sisloc × TOTVS)", to: "/GoLiveTotvs" },
     ],
   },
   {
