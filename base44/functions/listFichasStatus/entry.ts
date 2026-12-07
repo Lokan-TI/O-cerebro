@@ -4,6 +4,7 @@ import { execRead } from '../../shared/erpConnection.ts';
 import { empFilter } from '../../shared/empresaScope.ts';
 import { fichaStatusSql } from '../../shared/fichaLifecycle.ts';
 import { produtosPorFicha } from './produtos.ts';
+import { fichasPeriodo, isoDay } from './periodo.ts';
 
 // Status do filtro da tela "Ficha de Locação" do Sisloc, na ordem do ERP.
 const STATUSES = ['aberta', 'orcamento', 'orc_vencido', 'lembrete', 'suspensa', 'encerrada'];
@@ -11,6 +12,8 @@ const STATUSES = ['aberta', 'orcamento', 'orc_vencido', 'lembrete', 'suspensa', 
 // Fichas de locação com o status da tela do Sisloc: todas as datas e todos os clientes (com ou sem
 // faturamento), para a contagem fechar com a tela "Ficha de Locação" do ERP.
 //  - mode "resumo": total de fichas, de clientes e quantidade de fichas por status.
+//  - mode "periodo": fichas de locação abertas no fim de `start`–`end` e encerradas dentro dele, com as
+//    faturas geradas no período (análise de faturamento do mês). Mesma paginação.
 //  - padrão: uma linha por ficha com cliente, contatos e cidade da obra, opcionalmente só dos `statuses` pedidos.
 //    Paginação keyset por cd_controle. Com `com_produtos`, cada ficha traz também os seus produtos
 //    (lista de reativação por filial).
@@ -52,6 +55,13 @@ export default async function (req: Request): Promise<Response> {
 
     const after = Math.max(0, Number(body?.after) || 0);
     const limit = Math.min(5000, Math.max(100, Number(body?.limit) || 5000));
+
+    if (body?.mode === 'periodo') {
+      const start = isoDay(body?.start);
+      const end = isoDay(body?.end);
+      if (!start || !end || start > end) return Response.json({ success: false, error: 'Período inválido: informe início e fim (AAAA-MM-DD).' }, { status: 400 });
+      return Response.json({ success: true, ...(await fichasPeriodo(source, { start, end, scope, after, limit })) });
+    }
     const filtro = `${wanted.length ? `AND ${status} IN (${wanted.map((s) => `'${s}'`).join(', ')})` : ''} ${scope}`;
     const sql = `SELECT TOP ${limit}
         f.cd_controle, f.numero, f.cd_empresa,
