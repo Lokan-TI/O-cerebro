@@ -3,7 +3,6 @@ import { Navigate } from "react-router-dom";
 import { AlertTriangle, GitCompareArrows, Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { isAdmin } from "@/lib/access";
-import { useErpSource, ALL_SOURCES_ID } from "@/lib/ErpSourceContext";
 import { conciliar } from "@/lib/goLive/conciliar";
 import { GO_LIVE } from "@/lib/goLive/regras";
 import { erroMsg } from "@/lib/goLive/formato";
@@ -24,10 +23,8 @@ const VISOES = [
 // Acompanhamento do go-live: fichas de locação do Sisloc x projetos do TOTVS importados delas (Cont.Legado).
 export default function GoLiveTotvs() {
   const { user } = useAuth();
-  const { selectedSource } = useErpSource();
-  const sourceId = selectedSource?.id && selectedSource.id !== ALL_SOURCES_ID ? selectedSource.id : undefined;
   const podeVer = isAdmin(user) || user?.role === "gestor";
-  const { fichas, extracao } = useGoLiveDados(sourceId, podeVer);
+  const { fichas, extracao } = useGoLiveDados(podeVer);
   const [filial, setFilial] = useState(null);
   const [visao, setVisao] = useState("cadastro");
   const [busca, setBusca] = useState("");
@@ -45,7 +42,7 @@ export default function GoLiveTotvs() {
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Nada é alterado em nenhum dos sistemas.
+          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. O painel lê sempre a base Matriz do Sisloc, qualquer que seja a base escolhida no menu. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 

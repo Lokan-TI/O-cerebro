@@ -4,13 +4,13 @@ import { invokeFichasStatus } from "@/components/erp/fichasStatusApi";
 import { GO_LIVE } from "./regras";
 import { parseExtracao } from "./parseExtracao";
 
-// Fichas de locação do Sisloc no mês do go-live: abertas no fim do mês e encerradas dentro dele.
-async function carregarFichas(sourceId) {
+// Fichas de locação do Sisloc no mês do go-live: abertas no fim do mês e encerradas dentro dele. Vêm sempre da
+// base Matriz (a conexão padrão do servidor), onde estão os contratos migrados para o TOTVS. A base escolhida no
+// menu não vale aqui: com ela, cada pessoa via um painel diferente.
+async function carregarFichas() {
   const fichas = [];
   for (let after = 0, more = true; more;) {
-    const payload = { mode: "periodo", start: GO_LIVE.start, end: GO_LIVE.end, after, limit: 2000 };
-    if (sourceId) payload.source_id = sourceId;
-    const data = await invokeFichasStatus(payload);
+    const data = await invokeFichasStatus({ mode: "periodo", start: GO_LIVE.start, end: GO_LIVE.end, after, limit: 2000 });
     fichas.push(...data.rows);
     after = data.next_after; more = data.has_more;
   }
@@ -41,8 +41,8 @@ export async function enviarExtracao(file, user) {
 }
 
 // A consulta das fichas já repete sozinha quando o Sisloc demora; não repete de novo aqui.
-export default function useGoLiveDados(sourceId, enabled) {
-  const fichas = useQuery({ queryKey: ["golive-fichas", sourceId || "env"], queryFn: () => carregarFichas(sourceId), staleTime: 10 * 60 * 1000, retry: false, enabled });
+export default function useGoLiveDados(enabled) {
+  const fichas = useQuery({ queryKey: ["golive-fichas"], queryFn: carregarFichas, staleTime: 10 * 60 * 1000, retry: false, enabled });
   const extracao = useQuery({ queryKey: ["golive-extracao"], queryFn: carregarExtracao, staleTime: Infinity, enabled });
   return { fichas, extracao };
 }
