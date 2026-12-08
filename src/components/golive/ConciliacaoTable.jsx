@@ -21,7 +21,7 @@ export default function ConciliacaoTable({ linhas }) {
             <th className="text-left">Ficha (Sisloc)</th>
             <th className="text-right">Vinha faturando (Sisloc)</th>
             <th className="text-left">Projeto (TOTVS)</th>
-            <th className="text-right">Valor do projeto (TOTVS)</th>
+            <th className="text-right">Efetivado no TOTVS</th>
             <th className="text-right">Diferença</th>
             <th className="text-left">Situação</th>
           </tr>
@@ -45,6 +45,7 @@ export default function ConciliacaoTable({ linhas }) {
                     {SIT[l.situacao].label}
                     {l.itensConferem && <span className="text-green-400/80 text-xs ml-1">(itens conferem)</span>}
                     {l.naoFaturado > 0 && <span className="text-amber-500/80 text-xs ml-1">(sem faturamento{l.vencido ? ", vencido" : ""})</span>}
+                    {l.clienteDiferente && <span className="text-amber-500/80 text-xs ml-1">(cliente diferente)</span>}
                   </td>
                 </tr>
                 {aberta === l.key && <tr><td colSpan={8} className="!p-0"><ConciliacaoDetalhe linha={l} /></td></tr>}

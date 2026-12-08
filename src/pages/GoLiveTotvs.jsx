@@ -83,7 +83,7 @@ export default function GoLiveTotvs() {
           </div>
           <ConciliacaoTable linhas={visiveis} />
           <p className="text-xs text-gray-500">
-            Vinha faturando = última fatura não complementar da ficha no Sisloc. Só entra na diferença a ficha cuja última fatura cobria até outubro de 2026 ou depois; as demais aparecem como "Sem fatura recente no Sisloc". Valor do projeto = Val. Projeto dos projetos efetivados com o número da ficha no Cont.Legado; projeto em digitação ou perdido não conta. Diferença de até R$ 1,00 conta como sem diferença (arredondamento). "Sem faturamento" = projeto efetivado sem nenhum item com Ult. Faturam na planilha.
+            Vinha faturando = última fatura não complementar da ficha no Sisloc. Só entra na diferença a ficha cuja última fatura cobria até outubro de 2026 ou depois; as demais aparecem como "Sem fatura recente no Sisloc". Efetivado no TOTVS = soma do Val. Projeto dos projetos efetivados com o número da ficha no Cont.Legado; projeto em digitação ou perdido não conta. Diferença de até R$ 1,00 conta como sem diferença (arredondamento). "Sem faturamento" = projeto efetivado sem nenhum item com Ult. Faturam na planilha.
           </p>
           </>
           )}

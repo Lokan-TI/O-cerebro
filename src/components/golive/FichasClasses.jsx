@@ -3,7 +3,7 @@ import { fichasPorClasse } from "@/lib/goLive/conciliar";
 import { CLASSES_FICHA } from "@/lib/goLive/regras";
 import { brl } from "@/lib/goLive/formato";
 
-// Todas as fichas do Sisloc no mês, por classe: só "Vinha faturando" entra no valor comparado com o TOTVS.
+// Todas as fichas do Sisloc no mês, por classe da última fatura.
 export default function FichasClasses({ linhas }) {
   const t = fichasPorClasse(linhas);
   return (

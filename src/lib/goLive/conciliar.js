@@ -37,7 +37,7 @@ function linha(f, projetos, dataRef) {
     esperado, comparado, situacao, dif: comparavel ? comparado - esperado : ["sem_projeto", "nao_efetivado"].includes(situacao) ? -esperado : 0,
     itensConferem: ["a_menor", "a_maior"].includes(situacao) && igual(soma(ef, "periodo"), esperado),
     naoFaturado: soma(nunca, "valor"), proxFat, vencido: !!proxFat && proxFat < dataRef,
-    clienteDiferente: !!f?.cod && projetos.some((p) => cod8(p.cliente) !== cod8(f.cod)),
+    clienteDiferente: projetos.some((p) => p.outroCliente),
   };
 }
 
@@ -48,10 +48,12 @@ export function conciliar(fichasSisloc, extracao) {
   const dataRef = (extracao?.registro?.created_date || new Date().toISOString()).slice(0, 10);
   const filiais = new Map();
   const filial = (cod) => filiais.get(cod) || filiais.set(cod, { filial: cod, sisloc: "", fichas: 0, importados: 0, novos: 0, novosValor: 0 }).get(cod);
+  const todas = [];
   const porChave = new Map();
   const porNumero = new Map();
   for (const bruto of fichasSisloc) {
     const f = ficha(bruto);
+    todas.push(f);
     const fl = filial(f.filial);
     fl.sisloc = getEmpresaLabel(bruto.cd_empresa, bruto.nm_empresa);
     fl.fichas++;
@@ -69,10 +71,10 @@ export function conciliar(fichasSisloc, extracao) {
     // Ficha da própria filial; se não houver, a ficha de mesmo número e mesmo cliente em outra filial.
     const outras = n ? (porNumero.get(n) || []).filter((f) => f.cod && cod8(f.cod) === cod8(p.cliente)) : [];
     const f = (n && porChave.get(`${p.filial}|${n}`)) || (outras.length === 1 ? outras[0] : null);
-    if (f) f.projetos.push({ ...p, outraFilial: f.filial !== p.filial }); else semFicha.push(p);
+    if (f) f.projetos.push({ ...p, outraFilial: f.filial !== p.filial, outroCliente: !!f.cod && cod8(p.cliente) !== cod8(f.cod) }); else semFicha.push(p);
   }
 
-  const linhas = [...porChave.values()].map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef)));
+  const linhas = todas.map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef)));
   linhas.sort((a, b) => a.dif - b.dif || a.nome.localeCompare(b.nome, "pt-BR"));
   return { linhas, temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
 }
