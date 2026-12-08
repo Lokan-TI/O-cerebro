@@ -78,7 +78,7 @@ export default function GoLiveTotvs() {
                   </button>
                 ))}
               </div>
-              {visao === "cadastro" && <CadastroView linhas={daFilial} {...filtro} />}
+              {visao === "cadastro" && <CadastroView linhas={daFilial} colunasPlanilha={extracao.data.colunas} {...filtro} />}
               {visao === "valores" && <ValoresView linhas={daFilial} diretos={diretosDaFilial} filiais={filiaisVisiveis} {...filtro} />}
               {visao === "emails" && (emails.data ? <EmailsView linhas={daFilial} {...filtro} /> : <EmailsCarga emails={emails} />)}
             </>

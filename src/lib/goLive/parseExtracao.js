@@ -1,5 +1,17 @@
 import * as XLSX from "xlsx";
 import { dia, num, s, tabela } from "./planilha";
+import { br } from "./formato";
+
+// Célula da planilha como texto de tela: data em DD/MM/AAAA, total do projeto em reais com duas casas, os outros
+// números como a planilha os escreve (vírgula decimal) e, na célula com um item por linha, os itens separados
+// por " · ".
+const DATA = /^(Dt\.|Ult\.?\s*Fatur)/i;
+const TOTAL = /^(Val\.|Tot\.|Mensal)/i;
+const reais = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function celula(coluna, v) {
+  if (typeof v === "number") return DATA.test(coluna) ? br(dia(v)) : TOTAL.test(coluna) ? reais.format(v) : String(Number(v.toFixed(6))).replace(".", ",");
+  return s(v).replace(/\s*\r?\n\s*/g, " · ");
+}
 
 const FILIAL = /^Filial/i;
 const PROJETO = /^Nro\.?\s*Projeto/i;
@@ -7,11 +19,13 @@ const chave = (filial, projeto) => `${s(filial).slice(0, 4)}|${s(projeto)}`;
 
 // Lê a planilha de contratos do TOTVS: uma linha por projeto (Filial, Nro.Projeto, Cont.Legado, Status,
 // E-Mail, Val. Projeto) e, na aba de detalhe, os itens de cada projeto com o último e o próximo faturamento
-// ("faturados" = quantos itens trazem data em Ult. Faturam).
+// ("faturados" = quantos itens trazem data em Ult. Faturam). Cada projeto leva também todas as colunas da linha
+// dele, como estão na planilha (bruto), e "colunas" traz os nomes delas na ordem da planilha.
 export function parseExtracao(arrayBuffer) {
   const wb = XLSX.read(arrayBuffer);
   let projetos = [];
   let temLegado = false;
+  let colunas = [];
   const itens = new Map();
 
   for (const nome of wb.SheetNames) {
@@ -21,7 +35,8 @@ export function parseExtracao(arrayBuffer) {
       if (projetos.length) continue;
       const c = { filial: cab.col(FILIAL), numero: cab.col(PROJETO), legado: cab.col(/^Cont\.?\s*Legado/i), status: cab.col(/^Status/i), cliente: cab.col(/^Cliente$/i), nome: cab.col(/^Nome Cliente/i), email: cab.col(/^E-?Mail/i), valor: cab.col(/^Val\.?\s*Projeto/i) };
       temLegado = c.legado >= 0;
-      projetos = cab.linhas.map((r) => ({ filial: s(r[c.filial]).slice(0, 4), numero: s(r[c.numero]), legado: s(r[c.legado]), status: s(r[c.status]), cliente: s(r[c.cliente]), nome: s(r[c.nome]), email: s(r[c.email]), valor: num(r[c.valor]) }));
+      colunas = cab.cab.filter(Boolean);
+      projetos = cab.linhas.map((r) => ({ bruto: Object.fromEntries(cab.cab.map((h, i) => [h, celula(h, r[i])]).filter(([h]) => h)), filial: s(r[c.filial]).slice(0, 4), numero: s(r[c.numero]), legado: s(r[c.legado]), status: s(r[c.status]), cliente: s(r[c.cliente]), nome: s(r[c.nome]), email: s(r[c.email]), valor: num(r[c.valor]) }));
       continue;
     }
     const det = tabela(ws, [FILIAL, PROJETO, /^Valor Unit/i, /^Qtd\.?\s*Base/i]);
@@ -41,7 +56,7 @@ export function parseExtracao(arrayBuffer) {
 
   projetos = projetos.map((p) => ({ itens: 0, faturados: 0, periodo: 0, faturadoAte: "", proxFat: "", ...p, ...itens.get(chave(p.filial, p.numero)) }));
   return {
-    projetos, temLegado,
+    projetos, temLegado, colunas,
     resumo: {
       projetos: projetos.length,
       comLegado: projetos.filter((p) => p.legado).length,

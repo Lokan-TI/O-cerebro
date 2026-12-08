@@ -1,57 +1,42 @@
-import { Fragment, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
-import { CADASTRO } from "@/lib/goLive/regras";
-import { br } from "@/lib/goLive/formato";
-import ConciliacaoDetalhe from "./ConciliacaoDetalhe";
+import { useCallback, useState } from "react";
+import CadastroLinha from "./CadastroLinha";
 
-const RESULTADO = Object.fromEntries(CADASTRO.map((c) => [c.id, c]));
 const LIMITE = 500;
-const marca = "text-amber-500/80 text-xs ml-1";
+const campo = "w-full min-w-[90px] bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs font-normal normal-case tracking-normal text-white placeholder:text-gray-600";
 
-// Uma linha por contrato do Sisloc: o projeto do TOTVS que traz o número dele, o status e o último faturamento.
-export default function CadastroTable({ linhas }) {
+// Uma linha por contrato do Sisloc, nas colunas que o usuário escolheu (as do painel e as da planilha do TOTVS).
+// O título de cada coluna pode ser arrastado para o lugar de outra e, abaixo dele, fica o filtro da coluna.
+export default function CadastroTable({ linhas, colunas, filtros, onFiltro, onMover }) {
   const [aberta, setAberta] = useState(null);
+  const alternar = useCallback((key) => setAberta((a) => (a === key ? null : key)), []);
+  const largura = colunas.length + 1;
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-gray-500 text-xs">
-            <th className="text-left">Filial</th>
-            <th className="text-left">Cliente</th>
-            <th className="text-left">Ficha (Sisloc)</th>
-            <th className="text-left">Situação da ficha</th>
-            <th className="text-left">Projeto (TOTVS)</th>
-            <th className="text-left">Último faturamento (TOTVS)</th>
-            <th className="text-left">Resultado</th>
+            <th className="!border-b-0" />
+            {colunas.map((c) => (
+              <th key={c.id} draggable title="Arraste para mudar a coluna de lugar" className="text-left cursor-grab !border-b-0"
+                onDragStart={(e) => e.dataTransfer.setData("text/plain", c.id)} onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); onMover(e.dataTransfer.getData("text/plain"), c.id); }}>
+                {c.label}{c.totvs && <span className="text-sky-400/80 ml-1.5">TOTVS</span>}
+              </th>
+            ))}
+          </tr>
+          <tr>
+            <th className="!py-1" />
+            {colunas.map((c) => (
+              <th key={c.id} className="!py-1 !px-2">
+                <input value={filtros[c.id] || ""} onChange={(e) => onFiltro(c.id, e.target.value)} placeholder="Filtrar" aria-label={`Filtrar ${c.label}`} className={campo} />
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
-          {linhas.slice(0, LIMITE).map((l) => {
-            const f = l.fichas[0];
-            return (
-              <Fragment key={l.key}>
-                <tr onClick={() => setAberta(aberta === l.key ? null : l.key)} className="cursor-pointer">
-                  <td className="text-gray-400 whitespace-nowrap">
-                    {aberta === l.key ? <ChevronDown className="w-3.5 h-3.5 inline mr-1" /> : <ChevronRight className="w-3.5 h-3.5 inline mr-1" />}{l.filial}
-                  </td>
-                  <td className="text-white">{l.nome}<span className="text-gray-600 text-xs ml-2">{l.cod}</span></td>
-                  <td className="text-gray-200 whitespace-nowrap">{f.numero}</td>
-                  <td className="text-gray-400 whitespace-nowrap">{f.encerrada ? `Encerrada em ${br(f.encerramento)}` : "Aberta"}</td>
-                  <td className="text-gray-300">{l.projetos.map((p) => `${p.numero} (${p.status})`).join(", ") || <span className="text-gray-600">—</span>}</td>
-                  <td className="text-gray-300 whitespace-nowrap">{l.ultFat ? br(l.ultFat) : <span className="text-gray-600">—</span>}</td>
-                  <td className={RESULTADO[l.cadastro].cor}>
-                    {RESULTADO[l.cadastro].label}
-                    {l.parcial && <span className={marca}>(parte dos itens sem data)</span>}
-                    {l.projetos.some((p) => p.outraFilial) && <span className={marca}>(outra filial)</span>}
-                    {l.clienteDiferente && <span className={marca}>(cliente diferente)</span>}
-                  </td>
-                </tr>
-                {aberta === l.key && <tr><td colSpan={7} className="!p-0"><ConciliacaoDetalhe linha={l} /></td></tr>}
-              </Fragment>
-            );
-          })}
-          {linhas.length === 0 && <tr><td colSpan={7} className="text-center text-gray-600 py-8">Nenhum contrato neste filtro.</td></tr>}
-          {linhas.length > LIMITE && <tr><td colSpan={7} className="text-center text-gray-500 py-3 text-xs">Mostrando os {LIMITE} primeiros. Use a filial, o resultado ou a busca para ver os demais.</td></tr>}
+          {linhas.slice(0, LIMITE).map((l) => <CadastroLinha key={l.key} l={l} colunas={colunas} aberta={aberta === l.key} onAlternar={alternar} />)}
+          {linhas.length === 0 && <tr><td colSpan={largura} className="text-center text-gray-600 py-8">Nenhum contrato neste filtro.</td></tr>}
+          {linhas.length > LIMITE && <tr><td colSpan={largura} className="text-center text-gray-500 py-3 text-xs">Mostrando os {LIMITE} primeiros. Use a filial, o resultado, a busca ou o filtro das colunas para ver os demais.</td></tr>}
         </tbody>
       </table>
     </div>

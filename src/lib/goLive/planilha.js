@@ -25,7 +25,7 @@ export function tabela(ws, colunas) {
   for (let i = 0; i < linhas.length; i++) {
     const cab = linhas[i].map(s);
     if (colunas.every((re) => cab.some((h) => re.test(h)))) {
-      return { col: (re) => cab.findIndex((h) => re.test(h)), linhas: linhas.slice(i + 1).filter((r) => r.some((v) => s(v) !== "")) };
+      return { cab, col: (re) => cab.findIndex((h) => re.test(h)), linhas: linhas.slice(i + 1).filter((r) => r.some((v) => s(v) !== "")) };
     }
   }
   return null;
