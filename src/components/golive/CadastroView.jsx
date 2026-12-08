@@ -8,6 +8,7 @@ import ColunasMenu from "./ColunasMenu";
 import CadastroKpis from "./CadastroKpis";
 import CadastroTable from "./CadastroTable";
 import FiltroContratos from "./FiltroContratos";
+import VisualizarPlanilha from "./VisualizarPlanilha";
 
 const ORDEM = Object.fromEntries(CADASTRO.map((c, i) => [c.id, i]));
 const OPCOES = [{ id: "pendente", label: "Com pendência" }, { id: "todos", label: "Todos os contratos" }, ...CADASTRO];
@@ -35,6 +36,7 @@ export default function CadastroView({ linhas, colunasPlanilha, filial, busca, o
             resumo={`${fmtNum(visiveis.length)} de ${fmtNum(contratos.length)} contratos do Sisloc${filial ? ` na filial ${filial}` : ""}`} />
         </div>
         {comFiltro > 0 && <button type="button" onClick={() => setFiltros({})} className="text-xs text-purple-300 hover:text-purple-200">Limpar {comFiltro === 1 ? "o filtro de coluna" : `os ${comFiltro} filtros de coluna`}</button>}
+        <VisualizarPlanilha linhas={visiveis} todas={todas} colunas={colunas} recorte={OPCOES.find((o) => o.id === filtro).label} />
         <ColunasMenu todas={todas} ids={ids} onChange={salvarColunas} />
       </div>
       <CadastroTable linhas={visiveis} colunas={colunas} filtros={filtros} onFiltro={(id, v) => setFiltros((f) => ({ ...f, [id]: v }))} onMover={mover} />

@@ -20,6 +20,15 @@ module.exports = {
           warning: 'hsl(var(--customer-warning))',
           positive: 'hsl(var(--customer-positive))'
         },
+        sheet: {
+          surface: 'hsl(var(--sheet-surface))',
+          header: 'hsl(var(--sheet-header))',
+          ink: 'hsl(var(--sheet-ink))',
+          muted: 'hsl(var(--sheet-muted))',
+          line: 'hsl(var(--sheet-line))',
+          accent: 'hsl(var(--sheet-accent))',
+          soft: 'hsl(var(--sheet-soft))'
+        },
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

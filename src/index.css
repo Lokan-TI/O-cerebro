@@ -151,5 +151,13 @@
     --customer-accent: 271 81% 56%;
     --customer-warning: 43 96% 64%;
     --customer-positive: 160 64% 64%;
+    /* Janela "Visualizar" do go-live: a lista de contratos com aparência de planilha. */
+    --sheet-surface: 0 0% 100%;
+    --sheet-header: 210 17% 95%;
+    --sheet-ink: 220 13% 13%;
+    --sheet-muted: 220 9% 40%;
+    --sheet-line: 216 12% 80%;
+    --sheet-accent: 147 55% 29%;
+    --sheet-soft: 147 44% 91%;
   }
 }
