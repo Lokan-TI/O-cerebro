@@ -10,7 +10,7 @@ import { COM_DIFERENCA, GO_LIVE, SITUACOES } from "@/lib/goLive/regras";
 import { erroMsg } from "@/lib/goLive/formato";
 import useGoLiveDados from "@/lib/goLive/useGoLiveDados";
 import ExtracaoUpload from "@/components/golive/ExtracaoUpload";
-import CoberturaFiliais from "@/components/golive/CoberturaFiliais";
+import FiliaisResumo from "@/components/golive/FiliaisResumo";
 import GoLiveKpis from "@/components/golive/GoLiveKpis";
 import FichasClasses from "@/components/golive/FichasClasses";
 import ConciliacaoTable from "@/components/golive/ConciliacaoTable";
@@ -39,14 +39,14 @@ export default function GoLiveTotvs() {
 
   if (!podeVer) return <Navigate to="/ErpCrmDashboard?tab=executiva" replace />;
   const erro = fichas.error || extracao.error;
-  const parciais = dados?.filiais.filter((f) => f.status === "parcial") || [];
+  const filiaisVisiveis = dados ? dados.filiais.filter((f) => !filial || f.filial === filial) : [];
 
   return (
     <div className="p-6 max-w-[1600px] mx-auto space-y-5">
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Mês de {GO_LIVE.rotulo}: o valor que as fichas de locação vinham faturando no Sisloc, comparado com o que o TOTVS faturou nos projetos com Cont.Legado (importados do Sisloc). Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Nada é alterado em nenhum dos sistemas.
+          Contrato a contrato: o valor que cada ficha de locação vinha faturando no Sisloc em {GO_LIVE.rotulo}, comparado com o valor do projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 
@@ -60,21 +60,15 @@ export default function GoLiveTotvs() {
           {!dados.temLegado && (
             <div className={aviso}>
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Esta extração não traz a coluna Cont.Legado. A comparação com o Sisloc só vale para os projetos que têm Cont.Legado (importados do Sisloc); os demais são contratos feitos direto no TOTVS. Sem a coluna o painel não compara nada. Envie a extração com as colunas Filial, Nro. Projeto e Cont.Legado.</span>
+              <span>A planilha em uso não traz a coluna Cont.Legado, que liga cada projeto do TOTVS à ficha do Sisloc. Sem ela o painel não compara nada. Envie a planilha de contratos com as colunas Filial, Nro.Projeto, Cont.Legado, Status e Val. Projeto.</span>
             </div>
           )}
-          {parciais.length > 0 && (
-            <div className={aviso}>
-              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>Extração parcial em {parciais.map((f) => (f.ref ? `${f.filial} (${fmtNum(f.extraidos)} de ${fmtNum(f.ref)} pedidos)` : f.filial)).join(", ")}.{dados.temLegado && ' Nessas filiais os valores são provisórios e quem ainda não tem pedido aparece como "Aguardando extração".'}</span>
-            </div>
-          )}
-          <CoberturaFiliais filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
+          <FiliaisResumo filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
           <FichasClasses linhas={daFilial} />
 
           {dados.temLegado && (
           <>
-          <GoLiveKpis linhas={daFilial} temLegado={dados.temLegado} />
+          <GoLiveKpis linhas={daFilial} filiais={filiaisVisiveis} />
           <div className="flex flex-wrap items-center gap-3">
             <select value={situacao} onChange={(e) => setSituacao(e.target.value)} className={field}>
               <option value="diferenca">Com diferença</option>
@@ -85,17 +79,17 @@ export default function GoLiveTotvs() {
               <Search className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Cliente, código, ficha ou projeto" className={`${field} w-full pl-9`} />
             </div>
-            <span className="text-xs text-gray-500">{fmtNum(visiveis.length)} de {fmtNum(daFilial.length)} clientes{filial ? ` na filial ${filial}` : ""}</span>
+            <span className="text-xs text-gray-500">{fmtNum(visiveis.length)} de {fmtNum(daFilial.length)} contratos{filial ? ` na filial ${filial}` : ""}</span>
           </div>
-          <ConciliacaoTable linhas={visiveis} temLegado={dados.temLegado} />
+          <ConciliacaoTable linhas={visiveis} />
           <p className="text-xs text-gray-500">
-            Vinha faturando = última fatura não complementar da ficha aberta no Sisloc, quando ela cobria até outubro ou novembro de 2026 e a ficha não foi faturada no próprio Sisloc em novembro. As demais fichas ficam fora desse valor e aparecem no quadro de fichas e no detalhe do cliente. Diferença de até R$ 1,00 conta como sem diferença (arredondamento). Pedidos emitidos depois de novembro não entram na diferença.
+            Vinha faturando = última fatura não complementar da ficha no Sisloc. Só entra na diferença a ficha cuja última fatura cobria até outubro de 2026 ou depois; as demais aparecem como "Sem fatura recente no Sisloc". Valor do projeto = Val. Projeto dos projetos efetivados com o número da ficha no Cont.Legado; projeto em digitação ou perdido não conta. Diferença de até R$ 1,00 conta como sem diferença (arredondamento). "Sem faturamento" = projeto efetivado sem nenhum item com Ult. Faturam na planilha.
           </p>
           </>
           )}
         </>
       )}
-      {dados && !extracao.isLoading && !extracao.data && !erro && <div className="text-gray-500 text-center py-12">Envie a planilha de pedidos extraída do TOTVS para montar a comparação.</div>}
+      {dados && !extracao.isLoading && !extracao.data && !erro && <div className="text-gray-500 text-center py-12">Envie a planilha de contratos extraída do TOTVS para montar a comparação.</div>}
     </div>
   );
 }

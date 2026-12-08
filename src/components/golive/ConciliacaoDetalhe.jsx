@@ -1,42 +1,42 @@
-import { CLASSES_FICHA } from "@/lib/goLive/regras";
+import { CLASSES_FICHA, TOLERANCIA } from "@/lib/goLive/regras";
 import { br, brl } from "@/lib/goLive/formato";
 
 const CLASSE_FICHA = Object.fromEntries(CLASSES_FICHA.map((c) => [c.id, c.label]));
 
-const par = (v) => (v ? <span className="text-green-400">= {v}</span> : <span className="text-gray-600">sem par</span>);
-
-// Fichas do Sisloc e projetos do TOTVS do cliente, lado a lado. "Par" liga a ficha ao projeto de mesmo valor.
-export default function ConciliacaoDetalhe({ linha, temLegado }) {
+// A ficha do Sisloc e os projetos do TOTVS que trazem o número dela no Cont.Legado, lado a lado.
+export default function ConciliacaoDetalhe({ linha }) {
+  const f = linha.fichas[0];
   return (
     <div className="grid lg:grid-cols-2 gap-4 p-4 bg-gray-950/60">
       <div>
-        <p className="text-xs text-purple-400 uppercase mb-2">Fichas de locação no Sisloc</p>
-        {linha.fichas.length === 0 && <p className="text-xs text-gray-500">Nenhuma ficha aberta ou encerrada no mês.</p>}
-        {linha.fichas.map((f) => (
-          <div key={f.id} className="text-xs border-b border-gray-800/70 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
+        <p className="text-xs text-purple-400 uppercase mb-2">Ficha de locação no Sisloc</p>
+        {!f && <p className="text-xs text-gray-500">Nenhuma ficha de locação aberta ou encerrada em novembro com este número nesta filial.</p>}
+        {f && (
+          <div className="text-xs py-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
             <span className="text-white font-medium">Ficha {f.numero}</span>
             <span className="text-gray-400">{CLASSE_FICHA[f.classe]}{f.encerramento ? ` (${br(f.encerramento)})` : ""}</span>
             <span className="text-gray-500">{f.cobranca || "—"}</span>
             <span className="text-gray-500">Última fatura {br(f.geracao)}, cobre até {br(f.cobreAte)}</span>
             <span className="text-gray-200">{brl(f.valor)}</span>
-            {f.classe === "a_faturar" && par(f.par && `projeto ${f.par}`)}
+            {!f.recente && f.valor > 0 && <span className="text-amber-400">Fatura anterior a outubro: não entra na diferença</span>}
           </div>
-        ))}
+        )}
       </div>
       <div>
         <p className="text-xs text-purple-400 uppercase mb-2">Projetos no TOTVS</p>
-        {linha.projetos.length === 0 && <p className="text-xs text-gray-500">Nenhum pedido deste cliente na extração desta filial.</p>}
+        {linha.projetos.length === 0 && <p className="text-xs text-gray-500">Nenhum projeto traz o número desta ficha no Cont.Legado.</p>}
         {linha.projetos.map((p) => (
-          <div key={p.numero} className="text-xs border-b border-gray-800/70 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
+          <div key={`${p.filial}|${p.numero}`} className="text-xs border-b border-gray-800/70 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
             <span className="text-white font-medium">Projeto {p.numero}</span>
-            {temLegado && <span className={p.legado ? "text-gray-400" : "text-sky-400"}>{p.legado ? `Cont.Legado ${p.legado}` : "Feito direto no TOTVS"}</span>}
-            <span className="text-gray-500">{[...p.pedidos].map(([n, d]) => `${n} (${br(d)})`).join(", ")}</span>
-            <span className="text-gray-200">{brl(p.mes)} no mês</span>
-            {p.depois > 0 && <span className="text-gray-500">{brl(p.depois)} depois</span>}
-            {par(p.par && `ficha ${p.par}`)}
+            <span className={p.status === "Efetivado" ? "text-gray-400" : "text-red-300"}>{p.status}</span>
+            <span className="text-gray-500">Cont.Legado {p.legado}</span>
+            <span className="text-gray-200">{brl(p.valor)}</span>
+            {p.itens > 0 && Math.abs(p.periodo - p.valor) > TOLERANCIA && <span className="text-gray-500">Itens no período (qtd × unitário × base): {brl(p.periodo)}</span>}
+            {p.itens > 0 && <span className={p.faturadoAte ? "text-gray-500" : "text-amber-400"}>{p.faturadoAte ? `Faturado até ${br(p.faturadoAte)}` : "Nunca faturado no TOTVS"}{p.proxFat ? `, próximo em ${br(p.proxFat)}` : ""}</span>}
+            {p.outraFilial && <span className="text-amber-400">Lançado na filial {p.filial}</span>}
           </div>
         ))}
-        {linha.outrasFiliais.length > 0 && <p className="text-xs text-amber-400 mt-2">Este cliente tem pedidos em outra filial do TOTVS: {linha.outrasFiliais.join(", ")}.</p>}
+        {linha.clienteDiferente && <p className="text-xs text-amber-400 mt-2">O cliente do projeto no TOTVS ({linha.projetos.map((p) => p.nome).join(", ")}) não é o mesmo da ficha.</p>}
       </div>
     </div>
   );

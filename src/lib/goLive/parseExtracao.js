@@ -14,74 +14,62 @@ function dia(v) {
   return br ? `${br[3]}-${br[2]}-${br[1]}` : s(v).slice(0, 10);
 }
 
-// Tabela de uma aba: a primeira linha que traz, em células diferentes, todas as colunas pedidas é o cabeçalho.
-// Devolve as linhas preenchidas abaixo dela, inclusive as ocultas por filtro.
+// Tabela de uma aba: a primeira linha que traz todas as colunas pedidas é o cabeçalho.
 function tabela(ws, colunas) {
   const linhas = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
   for (let i = 0; i < linhas.length; i++) {
     const cab = linhas[i].map(s);
-    const idx = colunas.map((re) => cab.findIndex((h) => re.test(h)));
-    if (idx.every((x) => x >= 0) && new Set(idx).size === idx.length) {
-      return { idx, col: (re) => cab.findIndex((h) => re.test(h)), linhas: linhas.slice(i + 1).filter((r) => r.some((v) => s(v) !== "")) };
+    if (colunas.every((re) => cab.some((h) => re.test(h)))) {
+      return { col: (re) => cab.findIndex((h) => re.test(h)), linhas: linhas.slice(i + 1).filter((r) => r.some((v) => s(v) !== "")) };
     }
   }
   return null;
 }
 
-const NAO = /^(n|nao|não|0|-)$/i;
+const FILIAL = /^Filial/i;
+const PROJETO = /^Nro\.?\s*Projeto/i;
+const chave = (filial, projeto) => `${s(filial).slice(0, 4)}|${s(projeto)}`;
 
-// Lê a planilha de pedidos extraída do TOTVS: os itens dos pedidos, a cobertura da extração por filial e,
-// quando vier, o Cont.Legado (projeto importado do Sisloc): em coluna própria, na aba de itens ou em outra aba
-// de projetos, ou como texto dentro de uma célula do item.
+// Lê a planilha de contratos do TOTVS: uma linha por projeto (Filial, Nro.Projeto, Cont.Legado, Status,
+// Val. Projeto) e, na aba de detalhe, os itens de cada projeto com o último e o próximo faturamento.
 export function parseExtracao(arrayBuffer) {
   const wb = XLSX.read(arrayBuffer);
-  const legado = new Map();
+  let projetos = [];
   let temLegado = false;
-  let itens = [];
-  let cobertura = [];
+  const itens = new Map();
 
   for (const nome of wb.SheetNames) {
     const ws = wb.Sheets[nome];
-    const leg = tabela(ws, [/legado/i, /projeto/i]);
-    if (leg) {
-      temLegado = true;
-      const [cl, cp] = leg.idx;
-      const cf = leg.col(/^filial/i);
-      for (const r of leg.linhas) if (s(r[cl]) && !NAO.test(s(r[cl]))) legado.set(`${cf >= 0 ? s(r[cf]).slice(0, 4) : ""}|${s(r[cp])}`, s(r[cl]));
+    const cab = tabela(ws, [FILIAL, PROJETO, /^Val\.?\s*Projeto/i]);
+    if (cab) {
+      if (projetos.length) continue;
+      const c = { filial: cab.col(FILIAL), numero: cab.col(PROJETO), legado: cab.col(/^Cont\.?\s*Legado/i), status: cab.col(/^Status/i), cliente: cab.col(/^Cliente$/i), nome: cab.col(/^Nome Cliente/i), valor: cab.col(/^Val\.?\s*Projeto/i) };
+      temLegado = c.legado >= 0;
+      projetos = cab.linhas.map((r) => ({ filial: s(r[c.filial]).slice(0, 4), numero: s(r[c.numero]), legado: s(r[c.legado]), status: s(r[c.status]), cliente: s(r[c.cliente]), nome: s(r[c.nome]), valor: num(r[c.valor]) }));
+      continue;
     }
-    const it = tabela(ws, [/Nro\.?\s*Projeto/i, /Vlr\.?\s*Total/i, /Pedido/i]);
-    if (it && !itens.length) {
-      const [cp, cv, cn] = it.idx;
-      const c = { nome: it.col(/^\*?Nome/i), cliente: it.col(/^Cliente/i), emissao: it.col(/Emiss/i), filial: it.col(/^Filial/i) };
-      itens = it.linhas.map((r) => {
-        const item = { filial: s(r[c.filial]).slice(0, 4), filialNome: s(r[c.filial]).slice(5), projeto: s(r[cp]), nome: s(r[c.nome]), cliente: s(r[c.cliente]), valor: num(r[cv]), emissao: dia(r[c.emissao]), pedido: s(r[cn]) };
-        for (const v of r) {
-          const m = typeof v === "string" && v.match(/cont\.?\s*legado\W*([\w./-]+)?/i);
-          if (m) { temLegado = true; legado.set(`${item.filial}|${item.projeto}`, m[1] || "sim"); }
-        }
-        return item;
-      });
-    }
-    const cob = tabela(ws, [/^Filial/i, /Pedidos extra/i]);
-    if (cob) {
-      const [cf, ce] = cob.idx;
-      const c = { ref: cob.col(/Pedidos no/i), status: cob.col(/^Cobertura/i) };
-      cobertura = cob.linhas.filter((r) => /^\d{4}/.test(s(r[cf]))).map((r) => {
-        const [ref, extraidos] = [num(r[c.ref]), num(r[ce])];
-        const completa = /conclu/i.test(s(r[c.status])) || (ref > 0 && extraidos >= ref);
-        return { filial: s(r[cf]).slice(0, 4), totvs: s(r[cf]).slice(5), ref, extraidos, status: completa ? "concluida" : extraidos > 0 ? "parcial" : "pendente" };
-      });
+    const det = tabela(ws, [FILIAL, PROJETO, /^Valor Unit/i, /^Qtd\.?\s*Base/i]);
+    if (!det) continue;
+    const c = { filial: det.col(FILIAL), numero: det.col(PROJETO), qtd: det.col(/^Quantidade/i), unit: det.col(/^Valor Unit/i), base: det.col(/^Qtd\.?\s*Base/i), ult: det.col(/^Ult\.?\s*Fatur/i), prox: det.col(/Prox\.?\s*Fat/i) };
+    for (const r of det.linhas) {
+      const k = chave(r[c.filial], r[c.numero]);
+      const t = itens.get(k) || itens.set(k, { itens: 0, periodo: 0, faturadoAte: "", proxFat: "" }).get(k);
+      const [ult, prox] = [dia(r[c.ult]), dia(r[c.prox])];
+      t.itens++;
+      t.periodo += num(r[c.qtd]) * num(r[c.unit]) * num(r[c.base]);
+      if (ult > t.faturadoAte) t.faturadoAte = ult;
+      if (prox && (!t.proxFat || prox < t.proxFat)) t.proxFat = prox;
     }
   }
 
-  for (const i of itens) i.legado = legado.get(`${i.filial}|${i.projeto}`) || legado.get(`|${i.projeto}`) || "";
+  projetos = projetos.map((p) => ({ itens: 0, periodo: 0, faturadoAte: "", proxFat: "", ...p, ...itens.get(chave(p.filial, p.numero)) }));
   return {
-    itens, cobertura, temLegado,
+    projetos, temLegado,
     resumo: {
-      itens: itens.length,
-      pedidos: new Set(itens.map((i) => `${i.filial}|${i.pedido}`)).size,
-      projetos: new Set(itens.filter((i) => i.projeto).map((i) => `${i.filial}|${i.projeto}`)).size,
-      valor: itens.reduce((t, i) => t + i.valor, 0),
+      projetos: projetos.length,
+      comLegado: projetos.filter((p) => p.legado).length,
+      itens: projetos.reduce((t, p) => t + p.itens, 0),
+      valor: projetos.reduce((t, p) => t + p.valor, 0),
     },
   };
 }

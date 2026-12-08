@@ -35,7 +35,7 @@ export default function ExtracaoUpload({ extracao, user, podeEnviar }) {
           <>
             <p className="text-sm text-white font-medium break-all">{reg.file_name || "Planilha de pedidos"}</p>
             <p className="text-xs text-gray-400 mt-0.5">
-              Enviada em {new Date(reg.created_date).toLocaleString("pt-BR")}{reg.enviado_por ? ` por ${reg.enviado_por}` : ""} · {fmtNum(extracao.resumo.pedidos)} pedidos · {fmtNum(extracao.resumo.projetos)} projetos · {fmtNum(extracao.resumo.itens)} itens · {brl(extracao.resumo.valor)}
+              Enviada em {new Date(reg.created_date).toLocaleString("pt-BR")}{reg.enviado_por ? ` por ${reg.enviado_por}` : ""} · {fmtNum(extracao.resumo.projetos)} projetos · {fmtNum(extracao.resumo.comLegado)} com Cont.Legado · {fmtNum(extracao.resumo.itens)} itens · {brl(extracao.resumo.valor)}
             </p>
           </>
         ) : (

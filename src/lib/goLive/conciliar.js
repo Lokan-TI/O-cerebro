@@ -2,90 +2,85 @@ import { getEmpresaLabel } from "@/lib/empresaLabels";
 import { CLASSES_FICHA, FILIAL_TOTVS, GO_LIVE, TOLERANCIA } from "./regras";
 
 const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
+const soNumero = (v) => String(v ?? "").replace(/\D/g, "").replace(/^0+/, "");
+const igual = (a, b) => Math.abs(a - b) <= TOLERANCIA;
+const cod8 = (v) => String(v || "").slice(0, 8);
 
 // Valor de referência da ficha: a última fatura não complementar gerada no Sisloc até o fim do mês do go-live.
-// Ficha com fatura gerada no próprio Sisloc dentro do mês já teve o mês faturado lá.
+// "Recente" é a fatura que cobria até outubro ou depois: só ela serve de base para comparar com o TOTVS.
 function ficha(f) {
   const noMes = f.faturas.filter((x) => !x.complementar);
   const ref = noMes[noMes.length - 1] || f.fatura_anterior;
   const classe = f.situacao === "encerrada" ? "encerrada" : noMes.length ? "faturada_sisloc" : !ref ? "sem_fatura"
     : ref.dt_fim >= GO_LIVE.end ? "coberta" : !ref.dt_fim || ref.dt_fim < GO_LIVE.ativaDesde ? "parada" : "a_faturar";
   return {
-    id: f.cd_controle, numero: f.numero, encerramento: f.dt_enc_ficha, cobranca: f.cobranca, classe,
-    valor: ref?.valor || 0, geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null, par: null,
+    id: f.cd_controle, numero: f.numero, filial: FILIAL_TOTVS[f.cd_empresa] || `E${f.cd_empresa}`, cod: f.cod_totvs || "", nome: f.nm_pessoa,
+    encerramento: f.dt_enc_ficha, cobranca: f.cobranca, classe, valor: ref?.valor || 0, geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null,
+    recente: !!ref?.dt_fim && ref.dt_fim >= GO_LIVE.ativaDesde && ref.valor > 0, projetos: [],
   };
 }
 
-// Cruza as fichas do Sisloc com os pedidos do TOTVS por cliente dentro da filial (código TOTVS do cliente,
-// 8 primeiros dígitos). Com o Cont.Legado na extração, só os projetos importados entram na comparação; os
-// demais ficam como feitos direto no TOTVS.
-export function conciliar(fichas, extracao) {
-  const itens = extracao?.itens || [];
-  const temLegado = !!extracao?.temLegado;
-  const cobertura = new Map((extracao?.cobertura || []).map((c) => [c.filial, c]));
+// Uma linha do painel: a ficha do Sisloc (ou nenhuma) com os projetos do TOTVS que trazem o número dela no Cont.Legado.
+function linha(f, projetos, dataRef) {
+  const ef = projetos.filter((p) => p.status === "Efetivado");
+  const esperado = f?.recente ? f.valor : 0;
+  const comparado = soma(ef, "valor");
+  const situacao = !f ? "sem_ficha"
+    : ef.length ? (!f.recente ? "sem_referencia" : igual(comparado, esperado) ? "igual" : comparado < esperado ? "a_menor" : "a_maior")
+    : projetos.length ? "nao_efetivado" : f.classe === "encerrada" ? "encerrada" : f.recente ? "sem_projeto" : "sem_referencia";
+  const comparavel = ["igual", "a_menor", "a_maior"].includes(situacao);
+  const nunca = ef.filter((p) => p.itens > 0 && !p.faturadoAte);
+  const proxFat = nunca.map((p) => p.proxFat).filter(Boolean).sort()[0] || "";
+  return {
+    key: f ? `F${f.id}` : `P${projetos[0].filial}|${projetos[0].numero}`, filial: f ? f.filial : projetos[0].filial,
+    cod: f ? f.cod : projetos[0].cliente, nome: f ? f.nome : projetos[0].nome, fichas: f ? [f] : [], projetos,
+    esperado, comparado, situacao, dif: comparavel ? comparado - esperado : ["sem_projeto", "nao_efetivado"].includes(situacao) ? -esperado : 0,
+    itensConferem: ["a_menor", "a_maior"].includes(situacao) && igual(soma(ef, "periodo"), esperado),
+    naoFaturado: soma(nunca, "valor"), proxFat, vencido: !!proxFat && proxFat < dataRef,
+    clienteDiferente: !!f?.cod && projetos.some((p) => cod8(p.cliente) !== cod8(f.cod)),
+  };
+}
+
+// Cruza contrato a contrato: o Cont.Legado do projeto do TOTVS é o número da ficha de locação do Sisloc, dentro
+// da filial. Projeto sem Cont.Legado foi feito direto no TOTVS e fica fora da comparação. Só projeto efetivado
+// conta como valor do TOTVS.
+export function conciliar(fichasSisloc, extracao) {
+  const dataRef = (extracao?.registro?.created_date || new Date().toISOString()).slice(0, 10);
   const filiais = new Map();
-  const filial = (cod) => filiais.get(cod) || filiais.set(cod, { filial: cod, sisloc: "", totvs: "", ref: 0, extraidos: 0, status: "pendente", ...cobertura.get(cod) }).get(cod);
-  const grupos = new Map();
-  const grupo = (fil, cod, nome) => {
-    const key = `${fil}|${cod.slice(0, 8)}`;
-    return grupos.get(key) || grupos.set(key, { key, filial: fil, cod, nome, fichas: [], projetos: new Map() }).get(key);
-  };
-
-  for (const f of fichas) {
-    const fil = FILIAL_TOTVS[f.cd_empresa] || `E${f.cd_empresa}`;
-    filial(fil).sisloc = getEmpresaLabel(f.cd_empresa, f.nm_empresa);
-    grupo(fil, f.cod_totvs || `S${f.cd_pessoa}`, f.nm_pessoa).fichas.push(ficha(f));
-  }
-  const filiaisDoCliente = new Map();
-  for (const i of itens) {
-    const fl = filial(i.filial);
-    if (!fl.totvs) fl.totvs = i.filialNome;
-    if (!cobertura.has(i.filial)) fl.status = "parcial";
-    const g = grupo(i.filial, i.cliente, i.nome);
-    if (!g.fichas.length) { g.cod = i.cliente; g.nome = i.nome; }
-    const num = i.projeto || `sem nº (pedido ${i.pedido})`;
-    const p = g.projetos.get(num) || g.projetos.set(num, { numero: num, legado: i.legado, mes: 0, depois: 0, pedidos: new Map(), par: null }).get(num);
-    if (i.emissao > GO_LIVE.end) p.depois += i.valor; else p.mes += i.valor;
-    p.pedidos.set(i.pedido, i.emissao);
-    const k = i.cliente.slice(0, 8);
-    (filiaisDoCliente.get(k) || filiaisDoCliente.set(k, new Set()).get(k)).add(i.filial);
+  const filial = (cod) => filiais.get(cod) || filiais.set(cod, { filial: cod, sisloc: "", fichas: 0, importados: 0, novos: 0, novosValor: 0 }).get(cod);
+  const porChave = new Map();
+  const porNumero = new Map();
+  for (const bruto of fichasSisloc) {
+    const f = ficha(bruto);
+    const fl = filial(f.filial);
+    fl.sisloc = getEmpresaLabel(bruto.cd_empresa, bruto.nm_empresa);
+    fl.fichas++;
+    const n = soNumero(f.numero);
+    porChave.set(`${f.filial}|${n}`, f);
+    (porNumero.get(n) || porNumero.set(n, []).get(n)).push(f);
   }
 
-  const linhas = [...grupos.values()].map((g) => {
-    const projetos = [...g.projetos.values()];
-    const comparados = temLegado ? projetos.filter((p) => p.legado) : projetos;
-    const esperado = soma(g.fichas.filter((f) => f.classe === "a_faturar"), "valor");
-    const comparado = soma(comparados, "mes");
-    const depois = soma(comparados, "depois");
-    // Ficha e projeto com o mesmo valor no mês ficam marcados como par: o que sobra é onde está a diferença.
-    for (const f of g.fichas) {
-      const p = f.classe === "a_faturar" && comparados.find((x) => !x.par && Math.abs(x.mes - f.valor) <= TOLERANCIA);
-      if (p) { f.par = p.numero; p.par = f.numero; }
-    }
-    const completa = filial(g.filial).status === "concluida";
-    const dif = comparado - esperado;
-    const situacao = esperado > 0
-      ? (comparado > 0 ? (Math.abs(dif) <= TOLERANCIA ? "igual" : dif < 0 ? "a_menos" : "a_mais") : depois > 0 ? "faturado_depois" : completa ? "sem_faturamento" : "aguardando")
-      : g.fichas.length ? "sem_referencia" : "so_totvs";
-    return {
-      key: g.key, filial: g.filial, cod: g.cod.startsWith("S") ? "" : g.cod, nome: g.nome, fichas: g.fichas, projetos,
-      abertas: g.fichas.filter((f) => f.classe !== "encerrada").length, esperado, comparado, depois, dif, situacao, parcial: !completa,
-      novos: temLegado ? soma(projetos.filter((p) => !p.legado), "mes") : 0,
-      outrasFiliais: comparado === 0 && esperado > 0 ? [...(filiaisDoCliente.get(g.cod.slice(0, 8)) || [])].filter((x) => x !== g.filial) : [],
-    };
-  });
+  const semFicha = [];
+  for (const p of extracao?.projetos || []) {
+    const fl = filial(p.filial);
+    if (!p.legado) { fl.novos++; fl.novosValor += p.valor; continue; }
+    fl.importados++;
+    const n = /^\d+$/.test(p.legado) ? soNumero(p.legado) : "";
+    // Ficha da própria filial; se não houver, a ficha de mesmo número e mesmo cliente em outra filial.
+    const outras = n ? (porNumero.get(n) || []).filter((f) => f.cod && cod8(f.cod) === cod8(p.cliente)) : [];
+    const f = (n && porChave.get(`${p.filial}|${n}`)) || (outras.length === 1 ? outras[0] : null);
+    if (f) f.projetos.push({ ...p, outraFilial: f.filial !== p.filial }); else semFicha.push(p);
+  }
+
+  const linhas = [...porChave.values()].map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef)));
   linhas.sort((a, b) => a.dif - b.dif || a.nome.localeCompare(b.nome, "pt-BR"));
-  return { linhas, temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
+  return { linhas, temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
 }
 
-// Clientes e soma da diferença de uma situação, separando as filiais com extração completa (conclusivo) das
-// filiais com extração parcial ou sem extração (provisório).
+// Linhas e soma da diferença de uma situação.
 export function somar(linhas, situacao) {
-  const t = { n: 0, valor: 0, nParcial: 0, valorParcial: 0 };
-  for (const l of linhas) {
-    if (l.situacao !== situacao) continue;
-    if (l.parcial) { t.nParcial++; t.valorParcial += l.dif; } else { t.n++; t.valor += l.dif; }
-  }
+  const t = { n: 0, valor: 0 };
+  for (const l of linhas) if (l.situacao === situacao) { t.n++; t.valor += l.dif; }
   return t;
 }
 

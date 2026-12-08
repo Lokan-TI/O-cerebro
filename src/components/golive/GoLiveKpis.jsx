@@ -2,25 +2,25 @@ import { fmtNum } from "@/lib/erpFormat";
 import { somar } from "@/lib/goLive/conciliar";
 import { brl } from "@/lib/goLive/formato";
 
-const IDS = ["sem_faturamento", "a_menos", "faturado_depois", "a_mais", "aguardando", "so_totvs"];
+const IDS = ["sem_projeto", "nao_efetivado", "a_menor", "a_maior", "igual", "sem_ficha"];
+const total = (lista, campo) => lista.reduce((a, l) => a + l[campo], 0);
 
-// Indicadores do mês do go-live. O número principal considera só filiais com extração completa; o que vem de
-// filial com extração parcial aparece embaixo, como provisório.
-export default function GoLiveKpis({ linhas, temLegado }) {
+// Indicadores do go-live, contrato a contrato. Valores por período de cobrança (última fatura da ficha no Sisloc
+// contra o valor do projeto efetivado no TOTVS).
+export default function GoLiveKpis({ linhas, filiais }) {
   const t = Object.fromEntries(IDS.map((id) => [id, somar(linhas, id)]));
-  const esperado = linhas.reduce((a, l) => a + l.esperado, 0);
-  const faturado = linhas.reduce((a, l) => a + l.comparado + l.novos, 0);
-  const novos = linhas.reduce((a, l) => a + l.novos, 0);
-  const depois = { n: t.faturado_depois.n + t.faturado_depois.nParcial, valor: t.faturado_depois.valor + t.faturado_depois.valorParcial };
-  const prov = (x, rotulo) => (x.nParcial ? `${rotulo}: ${brl(Math.abs(x.valorParcial))} · ${fmtNum(x.nParcial)} clientes` : null);
+  const conferem = linhas.filter((l) => l.situacao === "a_menor" && l.itensConferem);
+  const nunca = linhas.filter((l) => l.naoFaturado > 0);
+  const vencidos = nunca.filter((l) => l.vencido);
+  const iguais = linhas.filter((l) => l.situacao === "igual");
 
   const items = [
-    { label: "Deixou de faturar", value: brl(Math.abs(t.sem_faturamento.valor + t.a_menos.valor)), sub: "Sem faturamento + faturou a menos", extras: [prov(t.a_menos, "Provisório (extração parcial)")], color: "text-red-400", destaque: true },
-    { label: "Sem faturamento no TOTVS", value: brl(Math.abs(t.sem_faturamento.valor)), sub: `${fmtNum(t.sem_faturamento.n)} clientes sem pedido`, extras: [depois.n ? `Faturado só depois do mês: ${brl(Math.abs(depois.valor))} · ${fmtNum(depois.n)} clientes` : null, prov(t.aguardando, "Aguardando extração")], color: "text-red-400" },
-    { label: "Faturou a menos", value: brl(Math.abs(t.a_menos.valor)), sub: `${fmtNum(t.a_menos.n)} clientes`, extras: [prov(t.a_menos, "Provisório (extração parcial)")], color: "text-red-300" },
-    { label: "Faturou a mais", value: brl(t.a_mais.valor), sub: `${fmtNum(t.a_mais.n)} clientes`, extras: [prov(t.a_mais, "Provisório (extração parcial)")], color: "text-amber-400" },
-    { label: "Vinha faturando no Sisloc", value: brl(esperado), sub: `${fmtNum(linhas.filter((l) => l.esperado > 0).length)} clientes com ficha a faturar`, extras: [], color: "text-white" },
-    { label: "Faturado no TOTVS no mês", value: brl(faturado), sub: temLegado ? `Feito direto no TOTVS: ${brl(novos)}` : `Sem ficha no Sisloc: ${brl(t.so_totvs.valor + t.so_totvs.valorParcial)}`, extras: [], color: "text-sky-400" },
+    { label: "Sem projeto efetivado no TOTVS", value: brl(Math.abs(t.sem_projeto.valor + t.nao_efetivado.valor)), sub: `${fmtNum(t.sem_projeto.n)} fichas sem projeto · ${fmtNum(t.nao_efetivado.n)} em digitação ou perdido`, extras: [], color: "text-red-400", destaque: true },
+    { label: "Importado a menor", value: brl(Math.abs(t.a_menor.valor)), sub: `${fmtNum(t.a_menor.n)} contratos`, extras: [conferem.length ? `Em ${fmtNum(conferem.length)} deles os itens somam o valor do Sisloc: ${brl(Math.abs(total(conferem, "dif")))}` : null], color: "text-red-300" },
+    { label: "Importado a maior", value: brl(t.a_maior.valor), sub: `${fmtNum(t.a_maior.n)} contratos`, extras: [], color: "text-amber-400" },
+    { label: "Efetivado sem faturamento no TOTVS", value: brl(total(nunca, "naoFaturado")), sub: `${fmtNum(nunca.length)} contratos importados`, extras: [vencidos.length ? `Próximo faturamento já vencido: ${brl(total(vencidos, "naoFaturado"))} · ${fmtNum(vencidos.length)} contratos` : null], color: "text-amber-300" },
+    { label: "Sem diferença", value: `${fmtNum(t.igual.n)} contratos`, sub: `${brl(total(iguais, "esperado"))} por período`, extras: [], color: "text-green-400" },
+    { label: "Feito direto no TOTVS", value: `${fmtNum(total(filiais, "novos"))} projetos`, sub: `${brl(total(filiais, "novosValor"))} · fora da comparação`, extras: [t.sem_ficha.n ? `Cont.Legado sem ficha de locação: ${fmtNum(t.sem_ficha.n)} projetos` : null], color: "text-sky-400" },
   ];
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">

@@ -28,13 +28,14 @@ async function carregarExtracao() {
   return { registro, ...parseExtracao(await res.arrayBuffer()) };
 }
 
-// Confere a planilha antes de guardar: sem a aba de itens dos pedidos ela não serve para o painel.
+// Confere a planilha antes de guardar: sem os projetos e o Cont.Legado ela não serve para o painel.
 export async function enviarExtracao(file, user) {
   const lida = parseExtracao(await file.arrayBuffer());
-  if (!lida.itens.length) throw new Error("Não encontrei os itens dos pedidos nesta planilha (colunas Nro.Projeto e Vlr. Total).");
+  if (!lida.projetos.length) throw new Error("Não encontrei os contratos nesta planilha (colunas Filial, Nro.Projeto e Val. Projeto).");
+  if (!lida.temLegado) throw new Error("Esta planilha não traz a coluna Cont.Legado, que liga cada projeto à ficha do Sisloc.");
   const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
   await base44.entities.TotvsExtracao.create({
-    file_uri, file_name: file.name, itens: lida.resumo.itens, pedidos: lida.resumo.pedidos, projetos: lida.resumo.projetos,
+    file_uri, file_name: file.name, itens: lida.resumo.itens, projetos: lida.resumo.projetos,
     valor_total: lida.resumo.valor, tem_cont_legado: lida.temLegado, enviado_por: user?.full_name || user?.email || "",
   });
 }
