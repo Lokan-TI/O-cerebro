@@ -1,23 +1,28 @@
 import { useMemo, useState } from "react";
 import { fmtNum } from "@/lib/erpFormat";
-import { casaBusca } from "@/lib/goLive/conciliar";
-import { COM_DIFERENCA, SITUACOES } from "@/lib/goLive/regras";
+import { casaBusca, recorte } from "@/lib/goLive/conciliar";
+import { SITUACOES } from "@/lib/goLive/regras";
 import ConciliacaoTable from "./ConciliacaoTable";
 import FichasClasses from "./FichasClasses";
 import FiltroContratos from "./FiltroContratos";
 import GoLiveKpis from "./GoLiveKpis";
 
-const OPCOES = [{ id: "diferenca", label: "Com diferença" }, { id: "todas", label: "Todas as situações" }, ...SITUACOES];
+const PADRAO = "diferenca";
+const OPCOES = [{ id: PADRAO, label: "Com diferença" }, { id: "todas", label: "Todas as situações" }, ...SITUACOES, { id: "sem_faturamento", label: "Efetivado sem faturamento no TOTVS" }];
 
 // Comparação de valores: o que cada ficha vinha faturando no Sisloc contra o Val. Projeto efetivado no TOTVS.
-export default function ValoresView({ linhas, filiais, filial, busca, onBusca }) {
-  const [situacao, setSituacao] = useState("diferenca");
-  const visiveis = useMemo(() => linhas.filter((l) => (situacao === "todas" || (situacao === "diferenca" ? COM_DIFERENCA.includes(l.situacao) : l.situacao === situacao)) && casaBusca(l, busca)), [linhas, situacao, busca]);
+// O card clicado e o seletor são o mesmo filtro da lista de contratos.
+export default function ValoresView({ linhas, diretos, filiais, filial, busca, onBusca }) {
+  const [situacao, setSituacao] = useState(PADRAO);
+  // Os projetos feitos direto no TOTVS ficam fora da comparação: só aparecem na lista no filtro deles.
+  const direto = situacao === "direto";
+  const base = direto ? diretos : linhas;
+  const visiveis = useMemo(() => recorte(base, situacao).filter((l) => casaBusca(l, busca)), [base, situacao, busca]);
 
   return (
     <>
       <FichasClasses linhas={linhas} />
-      <GoLiveKpis linhas={linhas} filiais={filiais} />
+      <GoLiveKpis linhas={linhas} filiais={filiais} selecionado={situacao} onSelecionar={(id) => setSituacao(id === situacao ? PADRAO : id)} />
       <FiltroContratos opcoes={OPCOES} valor={situacao} onValor={setSituacao} busca={busca} onBusca={onBusca}
         resumo={`${fmtNum(visiveis.length)} de ${fmtNum(linhas.length)} contratos${filial ? ` na filial ${filial}` : ""}`} />
       <ConciliacaoTable linhas={visiveis} />

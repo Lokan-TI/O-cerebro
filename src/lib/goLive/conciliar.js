@@ -1,5 +1,5 @@
 import { getEmpresaLabel } from "@/lib/empresaLabels";
-import { CLASSES_FICHA, FILIAL_TOTVS, GO_LIVE, TOLERANCIA } from "./regras";
+import { CLASSES_FICHA, COM_DIFERENCA, FILIAL_TOTVS, GO_LIVE, TOLERANCIA } from "./regras";
 
 const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
 const soNumero = (v) => String(v ?? "").replace(/\D/g, "").replace(/^0+/, "");
@@ -51,8 +51,9 @@ function linha(f, projetos, dataRef) {
 }
 
 // Cruza contrato a contrato: o Cont.Legado do projeto do TOTVS é o número da ficha de locação do Sisloc, dentro
-// da filial. Projeto sem Cont.Legado foi feito direto no TOTVS e fica fora da comparação. Só projeto efetivado
-// conta como valor do TOTVS. Toda ficha do Sisloc com valor faturado entra, aberta ou encerrada no mês.
+// da filial. Projeto sem Cont.Legado foi feito direto no TOTVS e fica fora da comparação (sai à parte, em
+// diretos). Só projeto efetivado conta como valor do TOTVS. Toda ficha do Sisloc com valor faturado entra, aberta
+// ou encerrada no mês.
 export function conciliar(fichasSisloc, extracao) {
   const dataRef = (extracao?.registro?.created_date || new Date().toISOString()).slice(0, 10);
   const filiais = new Map();
@@ -72,9 +73,10 @@ export function conciliar(fichasSisloc, extracao) {
   }
 
   const semFicha = [];
+  const diretos = [];
   for (const p of extracao?.projetos || []) {
     const fl = filial(p.filial);
-    if (!p.legado) { fl.novos++; fl.novosValor += p.valor; continue; }
+    if (!p.legado) { fl.novos++; fl.novosValor += p.valor; diretos.push({ ...linha(null, [p], dataRef), situacao: "direto" }); continue; }
     fl.importados++;
     const n = /^\d+$/.test(p.legado) ? soNumero(p.legado) : "";
     // Ficha da própria filial; se não houver, a ficha de mesmo número e mesmo cliente em outra filial.
@@ -83,15 +85,24 @@ export function conciliar(fichasSisloc, extracao) {
     if (f) f.projetos.push({ ...p, outraFilial: f.filial !== p.filial, outroCliente: !!f.cod && cod8(p.cliente) !== cod8(f.cod) }); else semFicha.push(p);
   }
 
-  const linhas = todas.map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef)));
-  linhas.sort((a, b) => a.dif - b.dif || a.nome.localeCompare(b.nome, "pt-BR"));
-  return { linhas, temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
+  const ordem = (a, b) => a.dif - b.dif || a.nome.localeCompare(b.nome, "pt-BR");
+  const linhas = todas.map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef))).sort(ordem);
+  return { linhas, diretos: diretos.sort(ordem), temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
 }
 
 // Busca do painel: cliente, código do cliente, número da ficha ou do projeto.
 export function casaBusca(l, busca) {
   const q = busca.trim().toLowerCase();
   return !q || l.nome.toLowerCase().includes(q) || l.cod.includes(q) || l.fichas.some((f) => String(f.numero).includes(q)) || l.projetos.some((p) => p.numero.includes(q));
+}
+
+// Recorte da lista de valores, o mesmo de cada card: uma situação, as situações com diferença ou os contratos com
+// projeto efetivado ainda sem faturamento no TOTVS.
+export function recorte(linhas, filtro) {
+  if (filtro === "todas") return linhas;
+  if (filtro === "diferenca") return linhas.filter((l) => COM_DIFERENCA.includes(l.situacao));
+  if (filtro === "sem_faturamento") return linhas.filter((l) => l.naoFaturado > 0);
+  return linhas.filter((l) => l.situacao === filtro);
 }
 
 // Linhas e soma da diferença de uma situação.

@@ -9,6 +9,7 @@ export const TOLERANCIA = 1;
 export const FILIAL_TOTVS = { 4: "0101", 7: "0102", 8: "0103", 9: "0104", 11: "0105", 10: "0106", 13: "0108", 12: "0201" };
 
 // Situação de cada contrato: a ficha do Sisloc contra o projeto do TOTVS que traz o número dela no Cont.Legado.
+// "direto" é o projeto feito direto no TOTVS (sem Cont.Legado): fica fora da comparação e só aparece na lista dele.
 export const SITUACOES = [
   { id: "sem_projeto", label: "Sem projeto no TOTVS", cor: "text-red-400" },
   { id: "nao_efetivado", label: "Projeto em digitação ou perdido", cor: "text-red-300" },
@@ -17,6 +18,7 @@ export const SITUACOES = [
   { id: "igual", label: "Sem diferença", cor: "text-green-400" },
   { id: "sem_valor", label: "Nunca faturada no Sisloc", cor: "text-gray-400" },
   { id: "sem_ficha", label: "Cont.Legado sem ficha de locação", cor: "text-sky-400" },
+  { id: "direto", label: "Feito direto no TOTVS", cor: "text-sky-400" },
 ];
 export const COM_DIFERENCA = ["sem_projeto", "nao_efetivado", "a_menor", "a_maior"];
 
