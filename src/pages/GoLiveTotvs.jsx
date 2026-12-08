@@ -11,6 +11,7 @@ import PlanilhasEmUso from "@/components/golive/PlanilhasEmUso";
 import FiliaisResumo from "@/components/golive/FiliaisResumo";
 import CadastroView from "@/components/golive/CadastroView";
 import ValoresView from "@/components/golive/ValoresView";
+import EmailsCarga from "@/components/golive/EmailsCarga";
 import EmailsView from "@/components/golive/EmailsView";
 
 const aviso = "border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2";
@@ -24,12 +25,14 @@ const VISOES = [
 export default function GoLiveTotvs() {
   const { user } = useAuth();
   const podeVer = isAdmin(user) || user?.role === "gestor";
-  const { contratos, extracao } = useGoLiveDados(podeVer);
   const [filial, setFilial] = useState(null);
   const [visao, setVisao] = useState("cadastro");
   const [busca, setBusca] = useState("");
+  const { contratos, extracao, emails } = useGoLiveDados(podeVer, visao === "emails");
 
-  const dados = useMemo(() => (contratos.data ? conciliar(contratos.data.fichas, extracao.data) : null), [contratos.data, extracao.data]);
+  // Os e-mails de cada contrato são lidos do banco do Sisloc e entram na ficha quando a leitura termina.
+  const fichas = useMemo(() => (emails.data ? contratos.data.fichas.map((f) => ({ ...f, ...emails.data.get(f.cd_controle) })) : contratos.data?.fichas), [contratos.data, emails.data]);
+  const dados = useMemo(() => (fichas ? conciliar(fichas, extracao.data) : null), [fichas, extracao.data]);
   const daFilial = useMemo(() => (dados ? dados.linhas.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
   const diretosDaFilial = useMemo(() => (dados ? dados.diretos.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
 
@@ -44,7 +47,7 @@ export default function GoLiveTotvs() {
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Os contratos do Sisloc vêm da planilha de contratos legados enviada ao painel e os do TOTVS, da extração: o painel não consulta o banco do Sisloc. Nada é alterado em nenhum dos sistemas.
+          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Os contratos do Sisloc vêm da planilha de contratos legados enviada ao painel e os do TOTVS, da extração. Do banco do Sisloc o painel lê só os e-mails dos contratos, ao abrir a aba E-mails. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 
@@ -75,13 +78,7 @@ export default function GoLiveTotvs() {
               </div>
               {visao === "cadastro" && <CadastroView linhas={daFilial} {...filtro} />}
               {visao === "valores" && <ValoresView linhas={daFilial} diretos={diretosDaFilial} filiais={filiaisVisiveis} {...filtro} />}
-              {visao === "emails" && contratos.data.temEmails && <EmailsView linhas={daFilial} {...filtro} />}
-              {visao === "emails" && !contratos.data.temEmails && (
-                <div className={aviso}>
-                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-                  <span>A planilha de contratos do Sisloc em uso não traz os e-mails do contrato, então não há com o que comparar o E-Mail lançado no TOTVS. Esta conferência volta quando a planilha trouxer as colunas E-mail de cobrança e E-mail de contato.</span>
-                </div>
-              )}
+              {visao === "emails" && (emails.data ? <EmailsView linhas={daFilial} {...filtro} /> : <EmailsCarga emails={emails} />)}
             </>
           )}
         </>

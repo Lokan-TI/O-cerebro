@@ -5,6 +5,7 @@ import { empFilter } from '../../shared/empresaScope.ts';
 import { fichaStatusSql } from '../../shared/fichaLifecycle.ts';
 import { produtosPorFicha } from './produtos.ts';
 import { fichasPeriodo, isoDay } from './periodo.ts';
+import { chavesValidas, emailsFichas, MAX_FICHAS } from './emails.ts';
 
 // Status do filtro da tela "Ficha de Locação" do Sisloc, na ordem do ERP.
 const STATUSES = ['aberta', 'orcamento', 'orc_vencido', 'lembrete', 'suspensa', 'encerrada'];
@@ -14,6 +15,8 @@ const STATUSES = ['aberta', 'orcamento', 'orc_vencido', 'lembrete', 'suspensa', 
 //  - mode "resumo": total de fichas, de clientes e quantidade de fichas por status.
 //  - mode "periodo": fichas de locação abertas no fim de `start`–`end` e encerradas dentro dele, com as
 //    faturas geradas no período (análise de faturamento do mês). Mesma paginação.
+//  - mode "emails": e-mails do contrato e do cadastro do cliente das fichas pedidas pela chave (`ids`, até 500
+//    por chamada), para a conferência de e-mail do go-live.
 //  - padrão: uma linha por ficha com cliente, contatos e cidade da obra, opcionalmente só dos `statuses` pedidos.
 //    Paginação keyset por cd_controle. Com `com_produtos`, cada ficha traz também os seus produtos
 //    (lista de reativação por filial).
@@ -38,6 +41,11 @@ export default async function (req: Request): Promise<Response> {
 
     const status = fichaStatusSql('f');
     const scope = `${emp != null ? `AND f.cd_empresa = ${emp}` : ''} ${empFilter('f')}`;
+
+    if (body?.mode === 'emails') {
+      if (!chavesValidas(body?.ids)) return Response.json({ success: false, error: `Informe de 1 a ${MAX_FICHAS} fichas pela chave (ids).` }, { status: 400 });
+      return Response.json({ success: true, rows: await emailsFichas(source, body.ids, scope) });
+    }
 
     if (body?.mode === 'resumo') {
       const sqlResumo = `SELECT COUNT(*) AS fichas, COUNT(DISTINCT x.cd_pessoa) AS clientes,

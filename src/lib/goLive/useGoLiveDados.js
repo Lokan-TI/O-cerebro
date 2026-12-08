@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
+import { invokeFichasStatus } from "@/components/erp/fichasStatusApi";
 import { parseContratos } from "./parseContratos";
 import { parseExtracao } from "./parseExtracao";
 
@@ -14,8 +15,8 @@ async function ultimaPlanilha(entidade) {
   return { registro, arquivo: await res.arrayBuffer() };
 }
 
-// Contratos do Sisloc: vêm da planilha de contratos legados enviada ao painel. O painel não consulta o banco
-// do Sisloc.
+// Contratos do Sisloc: vêm da planilha de contratos legados enviada ao painel. Do banco do Sisloc o painel lê
+// só os e-mails desses contratos (carregarEmails).
 async function carregarContratos() {
   const p = await ultimaPlanilha("SislocContratosPlanilha");
   return p && { registro: p.registro, ...parseContratos(p.arquivo) };
@@ -53,8 +54,28 @@ export async function enviarExtracao(file, user) {
   });
 }
 
-export default function useGoLiveDados(enabled) {
+// E-mails dos contratos, lidos do banco do Sisloc (Matriz) pela chave de cada ficha da planilha: cobrança e contato
+// da ficha e o do cadastro do cliente. Em lotes de 500, um de cada vez (o Sisloc atende uma consulta por vez).
+async function carregarEmails(fichas) {
+  const ids = [...new Set(fichas.map((f) => f.cd_controle))];
+  const emails = new Map();
+  for (let i = 0; i < ids.length; i += 500) {
+    const { rows } = await invokeFichasStatus({ mode: "emails", ids: ids.slice(i, i + 500) });
+    for (const r of rows) emails.set(r.cd_controle, r);
+  }
+  // Ficha que o banco não devolveu não pode passar por contrato sem e-mail: a conferência para e avisa.
+  if (emails.size < ids.length) throw new Error(`O banco do Sisloc não devolveu ${ids.length - emails.size} das ${ids.length} fichas da planilha de contratos.`);
+  return emails;
+}
+
+// comEmails: a leitura no Sisloc só começa quando a conferência de e-mail é aberta; as outras conferências não
+// dependem dela. Ela já repete sozinha quando o Sisloc demora; não repete de novo aqui.
+export default function useGoLiveDados(enabled, comEmails) {
   const contratos = useQuery({ queryKey: ["golive-contratos"], queryFn: carregarContratos, staleTime: Infinity, enabled });
   const extracao = useQuery({ queryKey: ["golive-extracao"], queryFn: carregarExtracao, staleTime: Infinity, enabled });
-  return { contratos, extracao };
+  const emails = useQuery({
+    queryKey: ["golive-emails", contratos.data?.registro.id], queryFn: () => carregarEmails(contratos.data.fichas),
+    staleTime: Infinity, retry: false, enabled: enabled && comEmails && !!contratos.data,
+  });
+  return { contratos, extracao, emails };
 }
