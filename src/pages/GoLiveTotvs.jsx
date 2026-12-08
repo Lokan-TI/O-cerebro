@@ -31,6 +31,7 @@ export default function GoLiveTotvs() {
 
   const dados = useMemo(() => (contratos.data ? conciliar(contratos.data.fichas, extracao.data) : null), [contratos.data, extracao.data]);
   const daFilial = useMemo(() => (dados ? dados.linhas.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
+  const diretosDaFilial = useMemo(() => (dados ? dados.diretos.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
 
   if (!podeVer) return <Navigate to="/ErpCrmDashboard?tab=executiva" replace />;
   const erro = contratos.error || extracao.error;
@@ -73,7 +74,7 @@ export default function GoLiveTotvs() {
                 ))}
               </div>
               {visao === "cadastro" && <CadastroView linhas={daFilial} {...filtro} />}
-              {visao === "valores" && <ValoresView linhas={daFilial} filiais={filiaisVisiveis} {...filtro} />}
+              {visao === "valores" && <ValoresView linhas={daFilial} diretos={diretosDaFilial} filiais={filiaisVisiveis} {...filtro} />}
               {visao === "emails" && contratos.data.temEmails && <EmailsView linhas={daFilial} {...filtro} />}
               {visao === "emails" && !contratos.data.temEmails && (
                 <div className={aviso}>

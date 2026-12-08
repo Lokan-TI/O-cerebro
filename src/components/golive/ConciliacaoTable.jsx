@@ -8,8 +8,9 @@ const SIT = Object.fromEntries(SITUACOES.map((s) => [s.id, s]));
 const CLASSE = Object.fromEntries(CLASSES_FICHA.map((c) => [c.id, c.label]));
 const LIMITE = 400;
 
-// Uma linha por contrato: a ficha do Sisloc e o projeto do TOTVS ligado a ela pelo Cont.Legado.
-export default function ConciliacaoTable({ linhas }) {
+// Uma linha por contrato: a ficha do Sisloc e o projeto do TOTVS ligado a ela pelo Cont.Legado. Na lista dos
+// projetos feitos direto no TOTVS (direto) não há ficha: a coluna do TOTVS traz o Val. Projeto e não há diferença.
+export default function ConciliacaoTable({ linhas, direto }) {
   const [aberta, setAberta] = useState(null);
   return (
     <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
@@ -22,7 +23,7 @@ export default function ConciliacaoTable({ linhas }) {
             <th className="text-left">Cobre até (Sisloc)</th>
             <th className="text-right">Vinha faturando (Sisloc)</th>
             <th className="text-left">Projeto (TOTVS)</th>
-            <th className="text-right">Efetivado no TOTVS</th>
+            <th className="text-right">{direto ? "Val. Projeto (TOTVS)" : "Efetivado no TOTVS"}</th>
             <th className="text-right">Diferença</th>
             <th className="text-left">Situação</th>
           </tr>
@@ -41,8 +42,8 @@ export default function ConciliacaoTable({ linhas }) {
                   <td className={`whitespace-nowrap ${f?.antiga ? "text-amber-400" : "text-gray-400"}`}>{f ? br(f.cobreAte) : "—"}</td>
                   <td className="text-right text-gray-200">{f ? brl(f.valor) : "—"}</td>
                   <td className="text-gray-300">{l.projetos.map((p) => (p.status === "Efetivado" ? p.numero : `${p.numero} (${p.status})`)).join(", ") || <span className="text-gray-600">—</span>}</td>
-                  <td className="text-right text-gray-200">{l.projetos.length ? brl(l.comparado) : "—"}</td>
-                  <td className={`text-right font-semibold ${l.dif < -0.009 ? "text-red-400" : l.dif > 0.009 ? "text-amber-400" : "text-gray-500"}`}>{brl(l.dif)}</td>
+                  <td className="text-right text-gray-200">{direto ? brl(l.projetos[0].valor) : l.projetos.length ? brl(l.comparado) : "—"}</td>
+                  <td className={`text-right font-semibold ${l.dif < -0.009 ? "text-red-400" : l.dif > 0.009 ? "text-amber-400" : "text-gray-500"}`}>{direto ? "—" : brl(l.dif)}</td>
                   <td className={SIT[l.situacao].cor}>
                     {SIT[l.situacao].label}
                     {l.itensConferem && <span className="text-green-400/80 text-xs ml-1">(itens conferem)</span>}
