@@ -4,8 +4,8 @@ import { br } from "./formato";
 const RESULTADO = Object.fromEntries(CADASTRO.map((c) => [c.id, c.label]));
 const distintos = (lista) => [...new Set(lista.filter(Boolean))].join(" | ");
 
-// Texto sem acento e em minúsculas, para o filtro e a busca de colunas.
-export const norm = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Texto sem acento, em minúsculas e com espaços simples, para o filtro e a busca de colunas.
+export const norm = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").toLowerCase();
 
 // Colunas da lista de contratos. As do painel são as da conferência de cadastro; as da planilha do TOTVS são
 // todas as colunas da extração, com o valor de cada projeto ligado ao contrato (quando há mais de um projeto, os

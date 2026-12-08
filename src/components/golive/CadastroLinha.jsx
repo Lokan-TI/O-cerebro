@@ -5,6 +5,7 @@ import ConciliacaoDetalhe from "./ConciliacaoDetalhe";
 
 const RESULTADO = Object.fromEntries(CADASTRO.map((c) => [c.id, c]));
 const marca = "text-amber-500/80 text-xs ml-1";
+const CLASSE = { situacao_ficha: "text-gray-400 whitespace-nowrap", projeto: "block min-w-[170px] text-gray-300" };
 
 // Colunas com desenho próprio; as demais mostram o texto da coluna.
 const CELULA = {
@@ -26,7 +27,7 @@ function celula(c, l) {
   if (!t) return <span className="text-gray-600">—</span>;
   // Coluna da planilha do TOTVS: o texto longo é cortado na célula e aparece inteiro ao passar o mouse.
   if (c.totvs) return <span className="block max-w-[280px] truncate text-gray-300" title={t}>{t}</span>;
-  return <span className={c.id === "projeto" ? "block min-w-[170px] text-gray-300" : "text-gray-300 whitespace-nowrap"}>{t}</span>;
+  return <span className={CLASSE[c.id] || "text-gray-300 whitespace-nowrap"}>{t}</span>;
 }
 
 // Um contrato do Sisloc na lista, nas colunas escolhidas; clicar abre o detalhe dele.
