@@ -8,6 +8,7 @@ import { GO_LIVE } from "@/lib/goLive/regras";
 import { erroMsg } from "@/lib/goLive/formato";
 import useGoLiveDados from "@/lib/goLive/useGoLiveDados";
 import PlanilhasEmUso from "@/components/golive/PlanilhasEmUso";
+import TotaisTopo from "@/components/golive/TotaisTopo";
 import FiliaisResumo from "@/components/golive/FiliaisResumo";
 import CadastroView from "@/components/golive/CadastroView";
 import ValoresView from "@/components/golive/ValoresView";
@@ -64,6 +65,7 @@ export default function GoLiveTotvs() {
               <span>A extração do TOTVS em uso não traz a coluna Cont.Legado, que liga cada projeto do TOTVS à ficha do Sisloc. Sem ela o painel não compara nada. Envie a planilha de contratos com as colunas Filial, Nro.Projeto, Cont.Legado, Status e Val. Projeto.</span>
             </div>
           )}
+          <TotaisTopo dados={dados} filial={filial} />
           <FiliaisResumo filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
 
           {dados.temLegado && (
