@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { CLASSES_FICHA, SITUACOES } from "@/lib/goLive/regras";
-import { brl } from "@/lib/goLive/formato";
+import { br, brl } from "@/lib/goLive/formato";
 import ConciliacaoDetalhe from "./ConciliacaoDetalhe";
 
 const SIT = Object.fromEntries(SITUACOES.map((s) => [s.id, s]));
@@ -19,6 +19,7 @@ export default function ConciliacaoTable({ linhas }) {
             <th className="text-left">Filial</th>
             <th className="text-left">Cliente</th>
             <th className="text-left">Ficha (Sisloc)</th>
+            <th className="text-left">Cobre até (Sisloc)</th>
             <th className="text-right">Vinha faturando (Sisloc)</th>
             <th className="text-left">Projeto (TOTVS)</th>
             <th className="text-right">Efetivado no TOTVS</th>
@@ -37,6 +38,7 @@ export default function ConciliacaoTable({ linhas }) {
                   </td>
                   <td className="text-white">{l.nome}<span className="text-gray-600 text-xs ml-2">{l.cod}</span></td>
                   <td className="whitespace-nowrap">{f ? <><span className="text-gray-200">{f.numero}</span><span className="text-gray-600 text-xs ml-2">{CLASSE[f.classe]}</span></> : <span className="text-gray-600">—</span>}</td>
+                  <td className={`whitespace-nowrap ${f?.antiga ? "text-amber-400" : "text-gray-400"}`}>{f ? br(f.cobreAte) : "—"}</td>
                   <td className="text-right text-gray-200">{f ? brl(f.valor) : "—"}</td>
                   <td className="text-gray-300">{l.projetos.map((p) => (p.status === "Efetivado" ? p.numero : `${p.numero} (${p.status})`)).join(", ") || <span className="text-gray-600">—</span>}</td>
                   <td className="text-right text-gray-200">{l.projetos.length ? brl(l.comparado) : "—"}</td>
@@ -48,12 +50,12 @@ export default function ConciliacaoTable({ linhas }) {
                     {l.clienteDiferente && <span className="text-amber-500/80 text-xs ml-1">(cliente diferente)</span>}
                   </td>
                 </tr>
-                {aberta === l.key && <tr><td colSpan={8} className="!p-0"><ConciliacaoDetalhe linha={l} /></td></tr>}
+                {aberta === l.key && <tr><td colSpan={9} className="!p-0"><ConciliacaoDetalhe linha={l} /></td></tr>}
               </Fragment>
             );
           })}
-          {linhas.length === 0 && <tr><td colSpan={8} className="text-center text-gray-600 py-8">Nenhum contrato neste filtro.</td></tr>}
-          {linhas.length > LIMITE && <tr><td colSpan={8} className="text-center text-gray-500 py-3 text-xs">Mostrando os {LIMITE} primeiros. Use a filial, a situação ou a busca para ver os demais.</td></tr>}
+          {linhas.length === 0 && <tr><td colSpan={9} className="text-center text-gray-600 py-8">Nenhum contrato neste filtro.</td></tr>}
+          {linhas.length > LIMITE && <tr><td colSpan={9} className="text-center text-gray-500 py-3 text-xs">Mostrando os {LIMITE} primeiros. Use a filial, a situação ou a busca para ver os demais.</td></tr>}
         </tbody>
       </table>
     </div>

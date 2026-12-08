@@ -7,34 +7,36 @@ const igual = (a, b) => Math.abs(a - b) <= TOLERANCIA;
 const cod8 = (v) => String(v || "").slice(0, 8);
 
 // Valor de referência da ficha: a última fatura não complementar gerada no Sisloc até o fim do mês do go-live.
-// "Recente" é a fatura que cobria até outubro ou depois: só ela serve de base para comparar com o TOTVS.
+// "Antiga" marca a fatura que cobria só até antes de outubro: entra na comparação, mas fica sinalizada.
 function ficha(f) {
   const noMes = f.faturas.filter((x) => !x.complementar);
   const ref = noMes[noMes.length - 1] || f.fatura_anterior;
   const classe = f.situacao === "encerrada" ? "encerrada" : noMes.length ? "faturada_sisloc" : !ref ? "sem_fatura"
     : ref.dt_fim >= GO_LIVE.end ? "coberta" : !ref.dt_fim || ref.dt_fim < GO_LIVE.ativaDesde ? "parada" : "a_faturar";
+  const temValor = ref?.valor > 0;
   return {
     id: f.cd_controle, numero: f.numero, filial: FILIAL_TOTVS[f.cd_empresa] || `E${f.cd_empresa}`, cod: f.cod_totvs || "", nome: f.nm_pessoa,
-    encerramento: f.dt_enc_ficha, cobranca: f.cobranca, classe, valor: ref?.valor || 0, geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null,
-    recente: !!ref?.dt_fim && ref.dt_fim >= GO_LIVE.ativaDesde && ref.valor > 0, projetos: [],
+    encerrada: f.situacao === "encerrada", encerramento: f.dt_enc_ficha, cobranca: f.cobranca, classe, valor: ref?.valor || 0, temValor,
+    geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null, antiga: temValor && (!ref.dt_fim || ref.dt_fim < GO_LIVE.ativaDesde), projetos: [],
   };
 }
 
 // Uma linha do painel: a ficha do Sisloc (ou nenhuma) com os projetos do TOTVS que trazem o número dela no Cont.Legado.
 function linha(f, projetos, dataRef) {
   const ef = projetos.filter((p) => p.status === "Efetivado");
-  const esperado = f?.recente ? f.valor : 0;
+  const esperado = f?.temValor ? f.valor : 0;
   const comparado = soma(ef, "valor");
-  const situacao = !f ? "sem_ficha"
-    : ef.length ? (!f.recente ? "sem_referencia" : igual(comparado, esperado) ? "igual" : comparado < esperado ? "a_menor" : "a_maior")
-    : projetos.length ? "nao_efetivado" : f.classe === "encerrada" ? "encerrada" : f.recente ? "sem_projeto" : "sem_referencia";
+  const situacao = !f ? "sem_ficha" : !f.temValor ? "sem_valor"
+    : ef.length ? (igual(comparado, esperado) ? "igual" : comparado < esperado ? "a_menor" : "a_maior")
+    : projetos.length ? "nao_efetivado" : "sem_projeto";
   const comparavel = ["igual", "a_menor", "a_maior"].includes(situacao);
   const nunca = ef.filter((p) => p.itens > 0 && !p.faturadoAte);
   const proxFat = nunca.map((p) => p.proxFat).filter(Boolean).sort()[0] || "";
   return {
     key: f ? `F${f.id}` : `P${projetos[0].filial}|${projetos[0].numero}`, filial: f ? f.filial : projetos[0].filial,
     cod: f ? f.cod : projetos[0].cliente, nome: f ? f.nome : projetos[0].nome, fichas: f ? [f] : [], projetos,
-    esperado, comparado, situacao, dif: comparavel ? comparado - esperado : ["sem_projeto", "nao_efetivado"].includes(situacao) ? -esperado : 0,
+    esperado, comparado, situacao, dif: comparavel ? comparado - esperado : esperado ? -esperado : 0,
+    encerrada: !!f?.encerrada, antiga: !!f?.antiga,
     itensConferem: ["a_menor", "a_maior"].includes(situacao) && igual(soma(ef, "periodo"), esperado),
     naoFaturado: soma(nunca, "valor"), proxFat, vencido: !!proxFat && proxFat < dataRef,
     clienteDiferente: projetos.some((p) => p.outroCliente),
@@ -43,7 +45,7 @@ function linha(f, projetos, dataRef) {
 
 // Cruza contrato a contrato: o Cont.Legado do projeto do TOTVS é o número da ficha de locação do Sisloc, dentro
 // da filial. Projeto sem Cont.Legado foi feito direto no TOTVS e fica fora da comparação. Só projeto efetivado
-// conta como valor do TOTVS.
+// conta como valor do TOTVS. Toda ficha do Sisloc com valor faturado entra, aberta ou encerrada no mês.
 export function conciliar(fichasSisloc, extracao) {
   const dataRef = (extracao?.registro?.created_date || new Date().toISOString()).slice(0, 10);
   const filiais = new Map();

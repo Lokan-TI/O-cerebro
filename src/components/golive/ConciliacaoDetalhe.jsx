@@ -18,7 +18,7 @@ export default function ConciliacaoDetalhe({ linha }) {
             <span className="text-gray-500">{f.cobranca || "—"}</span>
             <span className="text-gray-500">Última fatura {br(f.geracao)}, cobre até {br(f.cobreAte)}</span>
             <span className="text-gray-200">{brl(f.valor)}</span>
-            {!f.recente && f.valor > 0 && <span className="text-amber-400">Fatura anterior a outubro: não entra na diferença</span>}
+            {f.antiga && <span className="text-amber-400">Última fatura cobre só até antes de outubro</span>}
           </div>
         )}
       </div>
