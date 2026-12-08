@@ -12,11 +12,13 @@ import ExtracaoUpload from "@/components/golive/ExtracaoUpload";
 import FiliaisResumo from "@/components/golive/FiliaisResumo";
 import CadastroView from "@/components/golive/CadastroView";
 import ValoresView from "@/components/golive/ValoresView";
+import EmailsView from "@/components/golive/EmailsView";
 
 const aviso = "border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2";
 const VISOES = [
   { id: "cadastro", label: "Cadastro e faturamento" },
   { id: "valores", label: "Valores" },
+  { id: "emails", label: "E-mails" },
 ];
 
 // Acompanhamento do go-live: fichas de locação do Sisloc x projetos do TOTVS importados delas (Cont.Legado).
@@ -43,7 +45,7 @@ export default function GoLiveTotvs() {
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). Primeiro o cadastro — se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento — e depois a comparação de valores. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Nada é alterado em nenhum dos sistemas.
+          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 
@@ -74,6 +76,7 @@ export default function GoLiveTotvs() {
               </div>
               {visao === "cadastro" && <CadastroView linhas={daFilial} {...filtro} />}
               {visao === "valores" && <ValoresView linhas={daFilial} filiais={filiaisVisiveis} {...filtro} />}
+              {visao === "emails" && <EmailsView linhas={daFilial} {...filtro} />}
             </>
           )}
         </>

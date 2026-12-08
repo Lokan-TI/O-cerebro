@@ -31,7 +31,8 @@ export const CADASTRO = [
 export const CADASTRO_PENDENTE = ["nao_cadastrado", "nao_efetivado", "sem_faturamento"];
 
 // Conferência de e-mail: o E-Mail do projeto no TOTVS contra os e-mails do contrato no Sisloc (cobrança e
-// contato da ficha). O painel só marca; nada é corrigido.
+// contato da ficha). O painel só marca; nada é corrigido. A lista vai do pior resultado ao melhor: o cliente
+// fica com o pior entre os projetos dele.
 export const EMAILS = [
   { id: "diferente", label: "Nenhum endereço em comum", cor: "text-red-400" },
   { id: "invalido", label: "Sem endereço válido no TOTVS", cor: "text-red-400" },
@@ -40,7 +41,7 @@ export const EMAILS = [
   { id: "igual", label: "Iguais", cor: "text-green-400" },
   { id: "sem_sisloc", label: "Contrato sem e-mail no Sisloc", cor: "text-gray-400" },
 ];
-export const EMAIL_CONFLITO = ["diferente", "invalido"];
+export const EMAIL_DIVERGENTE = ["diferente", "invalido", "parcial", "faltando"];
 
 // Classe de cada ficha do Sisloc no mês, pela última fatura dela.
 export const CLASSES_FICHA = [
