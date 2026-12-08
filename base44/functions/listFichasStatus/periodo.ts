@@ -26,7 +26,8 @@ export function isoDay(v: unknown) {
 //  - "aberta": seguia aberta no fim do período, ou seja, deveria estar sendo renovada;
 //  - "encerrada": foi encerrada dentro do período.
 // Cada ficha traz as faturas de locação geradas no período e a última fatura não complementar gerada antes
-// dele: o valor que a ficha vinha faturando e até quando estava coberta.
+// dele: o valor que a ficha vinha faturando e até quando estava coberta. Traz também os e-mails do contrato
+// (cobrança e contato da ficha) e o do cadastro do cliente, para conferir o e-mail lançado no TOTVS.
 export async function fichasPeriodo(source: Record<string, unknown>, o: { start: string; end: string; scope: string; after: number; limit: number }) {
   const ini = sqlDate(o.start);
   const fim = `DATEADD(day, 1, '${sqlDate(o.end)}')`;
@@ -37,7 +38,8 @@ export async function fichasPeriodo(source: Record<string, unknown>, o: { start:
   const fichas = await run(`SELECT TOP ${o.limit} f.cd_controle, f.numero_prefixo, f.numero, f.numero_sufixo, f.cd_empresa,
       COALESCE(NULLIF(LTRIM(RTRIM(e.nm_fan_empresa)), ''), CONCAT('Empresa ', f.cd_empresa)) AS nm_empresa, f.cd_pessoa,
       COALESCE(NULLIF(LTRIM(RTRIM(p.nm_pessoa)), ''), NULLIF(LTRIM(RTRIM(p.nm_fan_pessoa)), ''), CONCAT('Cliente ', f.cd_pessoa)) AS nm_pessoa,
-      p.nr_cnpj_pessoa, p.nr_cpf_pessoa, f.dt_pedido, f.dt_enc_ficha, cf.ds_calcfat, ant.dt_geracao AS ant_geracao, ant.dt_fim AS ant_fim, ant.vl_fatura AS ant_valor
+      p.nr_cnpj_pessoa, p.nr_cpf_pessoa, f.dt_pedido, f.dt_enc_ficha, cf.ds_calcfat, ant.dt_geracao AS ant_geracao, ant.dt_fim AS ant_fim, ant.vl_fatura AS ant_valor,
+      CAST(f.email_cobranca AS varchar(1000)) AS email_cobranca, CAST(f.email_contato AS varchar(1000)) AS email_contato, p.en_mail_pessoa AS email_cadastro
     FROM fich_loc f WITH (NOLOCK)
     LEFT JOIN pessoa p WITH (NOLOCK) ON p.cd_pessoa = f.cd_pessoa
     LEFT JOIN empresa e WITH (NOLOCK) ON e.cd_empresa = f.cd_empresa
@@ -88,6 +90,9 @@ export async function fichasPeriodo(source: Record<string, unknown>, o: { start:
         dt_pedido: day(r.dt_pedido),
         dt_enc_ficha: enc,
         cobranca: t(r.ds_calcfat),
+        email_cobranca: t(r.email_cobranca),
+        email_contato: t(r.email_contato),
+        email_cadastro: t(r.email_cadastro),
         fatura_anterior: r.ant_geracao ? { dt_geracao: day(r.ant_geracao), dt_fim: day(r.ant_fim), valor: Number(r.ant_valor) || 0 } : null,
         faturas: porFicha.get(Number(r.cd_controle)) || [],
       };

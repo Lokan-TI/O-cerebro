@@ -20,6 +20,28 @@ export const SITUACOES = [
 ];
 export const COM_DIFERENCA = ["sem_projeto", "nao_efetivado", "a_menor", "a_maior"];
 
+// Conferência de cadastro: cada contrato do Sisloc (aberto ou encerrado no mês) está no TOTVS? Está efetivado?
+// Tem data de último faturamento? As quatro respostas somam todos os contratos do Sisloc.
+export const CADASTRO = [
+  { id: "nao_cadastrado", label: "Não cadastrado no TOTVS", cor: "text-red-400" },
+  { id: "nao_efetivado", label: "Cadastrado, não efetivado", cor: "text-red-300" },
+  { id: "sem_faturamento", label: "Efetivado, sem data de último faturamento", cor: "text-amber-400" },
+  { id: "faturado", label: "Efetivado, com data de último faturamento", cor: "text-green-400" },
+];
+export const CADASTRO_PENDENTE = ["nao_cadastrado", "nao_efetivado", "sem_faturamento"];
+
+// Conferência de e-mail: o E-Mail do projeto no TOTVS contra os e-mails do contrato no Sisloc (cobrança e
+// contato da ficha). O painel só marca; nada é corrigido.
+export const EMAILS = [
+  { id: "diferente", label: "Nenhum endereço em comum", cor: "text-red-400" },
+  { id: "invalido", label: "Sem endereço válido no TOTVS", cor: "text-red-400" },
+  { id: "parcial", label: "TOTVS com endereço fora do contrato", cor: "text-amber-400" },
+  { id: "faltando", label: "TOTVS com parte dos endereços", cor: "text-amber-300" },
+  { id: "igual", label: "Iguais", cor: "text-green-400" },
+  { id: "sem_sisloc", label: "Contrato sem e-mail no Sisloc", cor: "text-gray-400" },
+];
+export const EMAIL_CONFLITO = ["diferente", "invalido"];
+
 // Classe de cada ficha do Sisloc no mês, pela última fatura dela.
 export const CLASSES_FICHA = [
   { id: "a_faturar", label: "Vinha faturando" },

@@ -32,7 +32,7 @@ export default function ConciliacaoDetalhe({ linha }) {
             <span className="text-gray-500">Cont.Legado {p.legado}</span>
             <span className="text-gray-200">{brl(p.valor)}</span>
             {p.itens > 0 && Math.abs(p.periodo - p.valor) > TOLERANCIA && <span className="text-gray-500">Itens no período (qtd × unitário × base): {brl(p.periodo)}</span>}
-            {p.itens > 0 && <span className={p.faturadoAte ? "text-gray-500" : "text-amber-400"}>{p.faturadoAte ? `Faturado até ${br(p.faturadoAte)}` : "Nunca faturado no TOTVS"}{p.proxFat ? `, próximo em ${br(p.proxFat)}` : ""}</span>}
+            {p.itens > 0 && <span className={p.faturadoAte ? "text-gray-500" : "text-amber-400"}>{p.faturadoAte ? `Faturado até ${br(p.faturadoAte)}${p.faturados < p.itens ? ` (${p.faturados} de ${p.itens} itens com data)` : ""}` : "Nunca faturado no TOTVS"}{p.proxFat ? `, próximo em ${br(p.proxFat)}` : ""}</span>}
             {p.outraFilial && <span className="text-amber-400">Lançado na filial {p.filial}</span>}
             {p.outroCliente && <span className="text-amber-400">Cliente diferente no TOTVS: {p.nome} ({p.cliente})</span>}
           </div>

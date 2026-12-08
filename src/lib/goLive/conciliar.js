@@ -18,6 +18,7 @@ function ficha(f) {
     id: f.cd_controle, numero: f.numero, filial: FILIAL_TOTVS[f.cd_empresa] || `E${f.cd_empresa}`, cod: f.cod_totvs || "", nome: f.nm_pessoa,
     encerrada: f.situacao === "encerrada", encerramento: f.dt_enc_ficha, cobranca: f.cobranca, classe, valor: ref?.valor || 0, temValor,
     geracao: ref?.dt_geracao || null, cobreAte: ref?.dt_fim || null, antiga: temValor && (!ref.dt_fim || ref.dt_fim < GO_LIVE.ativaDesde), projetos: [],
+    emailCobranca: f.email_cobranca || "", emailContato: f.email_contato || "", emailCadastro: f.email_cadastro || "",
   };
 }
 
@@ -32,11 +33,17 @@ function linha(f, projetos, dataRef) {
   const comparavel = ["igual", "a_menor", "a_maior"].includes(situacao);
   const nunca = ef.filter((p) => p.itens > 0 && !p.faturadoAte);
   const proxFat = nunca.map((p) => p.proxFat).filter(Boolean).sort()[0] || "";
+  // Cadastro do contrato no TOTVS: sem projeto, só em digitação/perdido ou efetivado. No efetivado, a data de
+  // último faturamento dos itens diz se ele já foi faturado no TOTVS.
+  const faturados = soma(ef, "faturados");
+  const cadastro = !f ? null : !projetos.length ? "nao_cadastrado" : !ef.length ? "nao_efetivado" : faturados ? "faturado" : "sem_faturamento";
   return {
     key: f ? `F${f.id}` : `P${projetos[0].filial}|${projetos[0].numero}`, filial: f ? f.filial : projetos[0].filial,
     cod: f ? f.cod : projetos[0].cliente, nome: f ? f.nome : projetos[0].nome, fichas: f ? [f] : [], projetos,
     esperado, comparado, situacao, dif: comparavel ? comparado - esperado : esperado ? -esperado : 0,
     encerrada: !!f?.encerrada, antiga: !!f?.antiga,
+    cadastro, parcial: faturados > 0 && faturados < soma(ef, "itens"),
+    ultFat: (ef.length ? ef : projetos).map((p) => p.faturadoAte).sort().pop() || "",
     itensConferem: ["a_menor", "a_maior"].includes(situacao) && igual(soma(ef, "periodo"), esperado),
     naoFaturado: soma(nunca, "valor"), proxFat, vencido: !!proxFat && proxFat < dataRef,
     clienteDiferente: projetos.some((p) => p.outroCliente),
@@ -79,6 +86,12 @@ export function conciliar(fichasSisloc, extracao) {
   const linhas = todas.map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef)));
   linhas.sort((a, b) => a.dif - b.dif || a.nome.localeCompare(b.nome, "pt-BR"));
   return { linhas, temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
+}
+
+// Busca do painel: cliente, código do cliente, número da ficha ou do projeto.
+export function casaBusca(l, busca) {
+  const q = busca.trim().toLowerCase();
+  return !q || l.nome.toLowerCase().includes(q) || l.cod.includes(q) || l.fichas.some((f) => String(f.numero).includes(q)) || l.projetos.some((p) => p.numero.includes(q));
 }
 
 // Linhas e soma da diferença de uma situação.
