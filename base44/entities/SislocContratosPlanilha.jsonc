@@ -1,0 +1,60 @@
+{
+  "name": "SislocContratosPlanilha",
+  "type": "object",
+  "properties": {
+    "file_uri": {
+      "type": "string",
+      "description": "Planilha de contratos do Sisloc (contratos legados) usada no painel do go-live (arquivo privado)"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "fichas": {
+      "type": "number",
+      "default": 0,
+      "description": "Fichas de loca\u00e7\u00e3o na planilha"
+    },
+    "faturas": {
+      "type": "number",
+      "default": 0,
+      "description": "Faturas geradas no m\u00eas na planilha"
+    },
+    "enviado_por": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "file_uri"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

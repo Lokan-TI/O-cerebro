@@ -7,7 +7,7 @@ import { conciliar } from "@/lib/goLive/conciliar";
 import { GO_LIVE } from "@/lib/goLive/regras";
 import { erroMsg } from "@/lib/goLive/formato";
 import useGoLiveDados from "@/lib/goLive/useGoLiveDados";
-import ExtracaoUpload from "@/components/golive/ExtracaoUpload";
+import PlanilhasEmUso from "@/components/golive/PlanilhasEmUso";
 import FiliaisResumo from "@/components/golive/FiliaisResumo";
 import CadastroView from "@/components/golive/CadastroView";
 import ValoresView from "@/components/golive/ValoresView";
@@ -24,16 +24,17 @@ const VISOES = [
 export default function GoLiveTotvs() {
   const { user } = useAuth();
   const podeVer = isAdmin(user) || user?.role === "gestor";
-  const { fichas, extracao } = useGoLiveDados(podeVer);
+  const { contratos, extracao } = useGoLiveDados(podeVer);
   const [filial, setFilial] = useState(null);
   const [visao, setVisao] = useState("cadastro");
   const [busca, setBusca] = useState("");
 
-  const dados = useMemo(() => (fichas.data ? conciliar(fichas.data, extracao.data) : null), [fichas.data, extracao.data]);
+  const dados = useMemo(() => (contratos.data ? conciliar(contratos.data.fichas, extracao.data) : null), [contratos.data, extracao.data]);
   const daFilial = useMemo(() => (dados ? dados.linhas.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
 
   if (!podeVer) return <Navigate to="/ErpCrmDashboard?tab=executiva" replace />;
-  const erro = fichas.error || extracao.error;
+  const erro = contratos.error || extracao.error;
+  const carregando = contratos.isLoading || extracao.isLoading;
   const filiaisVisiveis = dados ? dados.filiais.filter((f) => !filial || f.filial === filial) : [];
   const filtro = { filial, busca, onBusca: setBusca };
 
@@ -42,21 +43,21 @@ export default function GoLiveTotvs() {
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. O painel lê sempre a base Matriz do Sisloc, qualquer que seja a base escolhida no menu. Nada é alterado em nenhum dos sistemas.
+          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Os contratos do Sisloc vêm da planilha de contratos legados enviada ao painel e os do TOTVS, da extração: o painel não consulta o banco do Sisloc. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 
-      <ExtracaoUpload extracao={extracao.data} user={user} podeEnviar={isAdmin(user)} />
+      <PlanilhasEmUso contratos={contratos.data} extracao={extracao.data} user={user} />
 
       {erro && <div className="border border-red-700/50 bg-red-950/30 rounded-xl p-4 text-sm text-red-300 flex gap-2"><AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> {erroMsg(erro)}</div>}
-      {(fichas.isLoading || extracao.isLoading) && <div className="text-gray-500 text-center py-12 flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Carregando as fichas do Sisloc e a extração do TOTVS…</div>}
+      {carregando && <div className="text-gray-500 text-center py-12 flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Carregando a planilha de contratos do Sisloc e a extração do TOTVS…</div>}
 
       {dados && extracao.data && (
         <>
           {!dados.temLegado && (
             <div className={aviso}>
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>A planilha em uso não traz a coluna Cont.Legado, que liga cada projeto do TOTVS à ficha do Sisloc. Sem ela o painel não compara nada. Envie a planilha de contratos com as colunas Filial, Nro.Projeto, Cont.Legado, Status e Val. Projeto.</span>
+              <span>A extração do TOTVS em uso não traz a coluna Cont.Legado, que liga cada projeto do TOTVS à ficha do Sisloc. Sem ela o painel não compara nada. Envie a planilha de contratos com as colunas Filial, Nro.Projeto, Cont.Legado, Status e Val. Projeto.</span>
             </div>
           )}
           <FiliaisResumo filiais={dados.filiais} selecionada={filial} onSelect={setFilial} />
@@ -73,12 +74,18 @@ export default function GoLiveTotvs() {
               </div>
               {visao === "cadastro" && <CadastroView linhas={daFilial} {...filtro} />}
               {visao === "valores" && <ValoresView linhas={daFilial} filiais={filiaisVisiveis} {...filtro} />}
-              {visao === "emails" && <EmailsView linhas={daFilial} {...filtro} />}
+              {visao === "emails" && contratos.data.temEmails && <EmailsView linhas={daFilial} {...filtro} />}
+              {visao === "emails" && !contratos.data.temEmails && (
+                <div className={aviso}>
+                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>A planilha de contratos do Sisloc em uso não traz os e-mails do contrato, então não há com o que comparar o E-Mail lançado no TOTVS. Esta conferência volta quando a planilha trouxer as colunas E-mail de cobrança e E-mail de contato.</span>
+                </div>
+              )}
             </>
           )}
         </>
       )}
-      {dados && !extracao.isLoading && !extracao.data && !erro && <div className="text-gray-500 text-center py-12">Envie a planilha de contratos extraída do TOTVS para montar a comparação.</div>}
+      {!carregando && !erro && !(contratos.data && extracao.data) && <div className="text-gray-500 text-center py-12">Para montar a comparação, envie a planilha de contratos do Sisloc e a extração do TOTVS.</div>}
     </div>
   );
 }
