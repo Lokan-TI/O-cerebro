@@ -15,7 +15,7 @@ export function documento(p) {
 }
 // Cliente do projeto: os 8 primeiros dígitos do documento, a mesma regra do código do cliente na planilha do
 // Sisloc. Sem documento, vale o código do cliente no TOTVS, que segue essa regra.
-function raiz(p) {
+export function raiz(p) {
   const d = documento(p);
   return d ? d.slice(0, 8) : /^\d{8}/.test(p.cliente) ? p.cliente.slice(0, 8) : "";
 }

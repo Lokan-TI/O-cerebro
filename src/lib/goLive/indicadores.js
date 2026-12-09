@@ -1,0 +1,55 @@
+import { documento, raiz } from "./clientes";
+
+const soma = (lista, valor) => lista.reduce((t, x) => t + valor(x), 0);
+const distintos = (lista) => [...new Set(lista.filter(Boolean))];
+const ultima = (datas) => datas.sort().pop() || "";
+const digitos = (v) => String(v ?? "").replace(/\D/g, "");
+// Cliente do projeto: os 8 primeiros dígitos do documento, a regra da aba Clientes. Sem documento, o nome; sem
+// nome, o projeto fica sozinho.
+const chave = (p) => raiz(p) || (p.nome ? `N:${p.nome}` : `P:${p.filial}|${p.numero}`);
+// Data dentro do período, as duas pontas inclusive. Sem período entra tudo; com período, o que não tem data sai.
+const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >= de) && (!ate || dia <= ate));
+
+// Indicadores só do TOTVS, pela extração, no período pedido e na filial do projeto.
+// - naoEfetivados: os projetos com status diferente de Efetivado, pelo Val. Projeto. No período vale a data de
+//   inclusão do projeto.
+// - clientes: um por cliente com item faturado no período (data em Ult. Faturam), pelo Vr.Base de cada item. A
+//   extração traz só o último faturamento de cada item: o item faturado mais de uma vez conta uma vez.
+// Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
+// faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. "dados" vem de conciliar().
+export function indicadores({ linhas, diretos }, filial, periodo) {
+  const todos = [...linhas, ...diretos].flatMap((l) => l.projetos);
+  const legados = new Set([...linhas.filter((l) => l.fichas.length).map((l) => l.cod.slice(0, 8)), ...todos.filter((p) => p.legado).map(chave)].filter(Boolean));
+  const daFilial = todos.filter((p) => !filial || p.filial === filial);
+  const naoEfetivados = daFilial.filter((p) => p.status !== "Efetivado" && noPeriodo(p.inclusao, periodo))
+    .sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
+
+  const grupos = new Map();
+  for (const p of daFilial) {
+    const fat = p.faturamento.filter((f) => noPeriodo(f.dia, periodo));
+    if (!fat.length) continue;
+    const k = chave(p);
+    const g = grupos.get(k) || grupos.set(k, { key: k, raiz: raiz(p), legado: legados.has(k), projetos: [] }).get(k);
+    g.projetos.push({ ...p, fatItens: soma(fat, (f) => f.itens), fatValor: soma(fat, (f) => f.valor), fatAte: ultima(fat.map((f) => f.dia)) });
+  }
+  const clientes = [...grupos.values()].map((g) => {
+    const nomes = distintos(g.projetos.map((p) => p.nome));
+    const valorDe = (teste) => soma(g.projetos.filter(teste), (p) => p.fatValor);
+    return {
+      ...g, nomes, nome: nomes[0] || "Sem cliente informado", docs: distintos(g.projetos.map(documento)).sort(),
+      filiais: distintos(g.projetos.map((p) => p.filial)).sort(), itens: soma(g.projetos, (p) => p.fatItens), ate: ultima(g.projetos.map((p) => p.fatAte)),
+      valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado), naoEfetivado: valorDe((p) => p.status !== "Efetivado"),
+    };
+  }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
+  return { naoEfetivados, clientes };
+}
+
+// Busca das duas listas (clientes com faturamento e contratos não efetivados): nome, CNPJ ou CPF (com ou sem
+// pontuação), código do cliente, número do projeto ou do Cont.Legado.
+export function casaIndicador(x, busca) {
+  const q = busca.trim().toLowerCase();
+  if (!q) return true;
+  const d = /^[\d./\s-]+$/.test(q) ? digitos(q) : "";
+  return (x.projetos || [x]).some((p) => p.nome.toLowerCase().includes(q) || p.numero.includes(q) || p.legado.toLowerCase().includes(q)
+    || (!!d && (documento(p).includes(d) || p.cliente.includes(d))));
+}
