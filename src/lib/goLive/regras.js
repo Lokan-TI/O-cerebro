@@ -54,3 +54,20 @@ export const CLASSES_FICHA = [
   { id: "sem_fatura", label: "Nunca faturada no Sisloc" },
   { id: "encerrada", label: "Encerrada no mês" },
 ];
+
+// Visão por cliente: todos os contratos do cliente no relatório do Sisloc (abertos no fim do mês e encerrados
+// nele) contra os projetos efetivados dele no TOTVS. A lista vai do pior ao melhor e toda situação aponta um
+// candidato, não uma perda confirmada: as planilhas não dizem se o cliente saiu ou se o contrato ainda não foi
+// lançado no TOTVS.
+export const CLIENTES = [
+  { id: "sem_contrato", label: "Sem contrato no TOTVS", cor: "text-red-400" },
+  { id: "nao_efetivado", label: "Só em digitação ou perdido no TOTVS", cor: "text-red-300" },
+  { id: "encerrado_sem", label: "Encerrou tudo em novembro, sem contrato efetivado no TOTVS", cor: "text-red-300" },
+  { id: "menor_pendente", label: "Valor menor, com contrato aberto a cadastrar ou efetivar", cor: "text-amber-400" },
+  { id: "menor", label: "Valor menor, sem contrato aberto a efetivar", cor: "text-amber-300" },
+  { id: "igual", label: "Mesmo valor", cor: "text-green-400" },
+  { id: "maior", label: "Valor maior", cor: "text-green-400" },
+  { id: "sem_valor", label: "Efetivado, nunca faturado no Sisloc", cor: "text-gray-400" },
+];
+export const CLIENTE_PAROU = ["sem_contrato", "nao_efetivado", "encerrado_sem"];
+export const CLIENTE_REDUZIU = ["menor_pendente", "menor"];

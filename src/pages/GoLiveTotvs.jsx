@@ -14,12 +14,14 @@ import CadastroView from "@/components/golive/CadastroView";
 import ValoresView from "@/components/golive/ValoresView";
 import EmailsCarga from "@/components/golive/EmailsCarga";
 import EmailsView from "@/components/golive/EmailsView";
+import ClientesView from "@/components/golive/ClientesView";
 
 const aviso = "border border-amber-700/50 bg-amber-950/20 rounded-xl p-4 text-sm text-amber-200 flex gap-2";
 const VISOES = [
   { id: "cadastro", label: "Cadastro e faturamento" },
   { id: "valores", label: "Valores" },
   { id: "emails", label: "E-mails" },
+  { id: "clientes", label: "Clientes" },
 ];
 
 // Acompanhamento do go-live: fichas de locação do Sisloc x projetos do TOTVS importados delas (Cont.Legado).
@@ -48,7 +50,7 @@ export default function GoLiveTotvs() {
       <div className="pr-14">
         <h1 className="text-2xl font-bold text-white flex items-center gap-2"><GitCompareArrows className="w-6 h-6 text-purple-400" /> Go-live TOTVS — Sisloc × TOTVS</h1>
         <p className="text-sm text-gray-400 mt-1">
-          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. Os contratos do Sisloc vêm da planilha de contratos legados enviada ao painel e os do TOTVS, da extração. Do banco do Sisloc o painel lê só os e-mails dos contratos, ao abrir a aba E-mails. Nada é alterado em nenhum dos sistemas.
+          Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc). São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação. A aba Clientes reúne os contratos de cada cliente pelo CNPJ e aponta quem pode ter parado ou reduzido depois da migração. Os contratos do Sisloc vêm da planilha de contratos legados enviada ao painel e os do TOTVS, da extração. Do banco do Sisloc o painel lê só os e-mails dos contratos, ao abrir a aba E-mails. Nada é alterado em nenhum dos sistemas.
         </p>
       </div>
 
@@ -81,6 +83,7 @@ export default function GoLiveTotvs() {
               {visao === "cadastro" && <CadastroView linhas={daFilial} colunasPlanilha={extracao.data.colunas} {...filtro} />}
               {visao === "valores" && <ValoresView linhas={daFilial} diretos={diretosDaFilial} filiais={filiaisVisiveis} {...filtro} />}
               {visao === "emails" && (emails.data ? <EmailsView linhas={daFilial} {...filtro} /> : <EmailsCarga emails={emails} />)}
+              {visao === "clientes" && <ClientesView linhas={daFilial} diretos={diretosDaFilial} {...filtro} />}
             </>
           )}
         </>

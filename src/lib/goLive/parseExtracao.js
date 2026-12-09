@@ -16,7 +16,7 @@ const PROJETO = /^Nro\.?\s*Projeto/i;
 const chave = (filial, projeto) => `${s(filial).slice(0, 4)}|${s(projeto)}`;
 
 // Lê a planilha de contratos do TOTVS: uma linha por projeto (Filial, Nro.Projeto, Cont.Legado, Status,
-// E-Mail, Val. Projeto) e, na aba de detalhe, os itens de cada projeto com o último e o próximo faturamento
+// E-Mail, CNPJ, Val. Projeto) e, na aba de detalhe, os itens de cada projeto com o último e o próximo faturamento
 // ("faturados" = quantos itens trazem data em Ult. Faturam). Cada projeto leva também todas as colunas da linha
 // dele, como estão na planilha (bruto), e "colunas" traz os nomes delas na ordem da planilha.
 export function parseExtracao(arrayBuffer) {
@@ -31,10 +31,10 @@ export function parseExtracao(arrayBuffer) {
     const cab = tabela(ws, [FILIAL, PROJETO, /^Val\.?\s*Projeto/i]);
     if (cab) {
       if (projetos.length) continue;
-      const c = { filial: cab.col(FILIAL), numero: cab.col(PROJETO), legado: cab.col(/^Cont\.?\s*Legado/i), status: cab.col(/^Status/i), cliente: cab.col(/^Cliente$/i), nome: cab.col(/^Nome Cliente/i), email: cab.col(/^E-?Mail/i), valor: cab.col(/^Val\.?\s*Projeto/i) };
+      const c = { filial: cab.col(FILIAL), numero: cab.col(PROJETO), legado: cab.col(/^Cont\.?\s*Legado/i), status: cab.col(/^Status/i), cliente: cab.col(/^Cliente$/i), nome: cab.col(/^Nome Cliente/i), email: cab.col(/^E-?Mail/i), cnpj: cab.col(/^CNPJ/i), valor: cab.col(/^Val\.?\s*Projeto/i) };
       temLegado = c.legado >= 0;
       colunas = [...new Set(cab.cab.filter(Boolean))];
-      projetos = cab.linhas.map((r) => ({ bruto: Object.fromEntries(cab.cab.map((h, i) => [h, celula(h, r[i])]).filter(([h]) => h)), filial: s(r[c.filial]).slice(0, 4), numero: s(r[c.numero]), legado: s(r[c.legado]), status: s(r[c.status]), cliente: s(r[c.cliente]), nome: s(r[c.nome]), email: s(r[c.email]), valor: num(r[c.valor]) }));
+      projetos = cab.linhas.map((r) => ({ bruto: Object.fromEntries(cab.cab.map((h, i) => [h, celula(h, r[i])]).filter(([h]) => h)), filial: s(r[c.filial]).slice(0, 4), numero: s(r[c.numero]), legado: s(r[c.legado]), status: s(r[c.status]), cliente: s(r[c.cliente]), nome: s(r[c.nome]), email: s(r[c.email]), cnpj: s(r[c.cnpj]), valor: num(r[c.valor]) }));
       continue;
     }
     const det = tabela(ws, [FILIAL, PROJETO, /^Valor Unit/i, /^Qtd\.?\s*Base/i]);
