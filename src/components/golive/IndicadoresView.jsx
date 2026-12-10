@@ -1,6 +1,9 @@
+import { FileSpreadsheet } from "lucide-react";
 import { fmtNum } from "@/lib/erpFormat";
+import { botao } from "@/lib/goLive/estilo";
 import { br } from "@/lib/goLive/formato";
 import { casaIndicador } from "@/lib/goLive/indicadores";
+import { exportarIndicador } from "@/lib/goLive/indicadoresExcel";
 import FaturadoClientesTable from "./FaturadoClientesTable";
 import FaturadoContratosTable from "./FaturadoContratosTable";
 import IndicadoresKpis from "./IndicadoresKpis";
@@ -19,7 +22,7 @@ const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", a_fatu
 // Indicadores só do TOTVS: o período, os sete cards e, nas subabas, as listas deles: os contratos que não
 // viraram efetivos, os efetivados com faturamento (só os de status Efetivado com data de último faturamento; todos,
 // só os com Cont.Legado ou só os sem), os efetivados ainda não faturados e o faturado por cliente (de todos ou
-// dos clientes legado). O card clicado abre a lista dele.
+// dos clientes legado). O card clicado abre a lista dele. "Exportar Excel" baixa a lista aberta inteira, em tabela.
 export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista, onLista, filial, busca }) {
   const { naoEfetivados, efetivados, naoFaturados, clientes } = indicadores;
   const legado = clientes.filter((c) => c.legado);
@@ -45,6 +48,10 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
         <Segmento opcoes={subabas} valor={subaba} onValor={(id) => { if (id !== subaba) onLista(ABRE[id]); }} />
         {recortes[subaba] && <Segmento opcoes={recortes[subaba]} valor={lista} onValor={onLista} />}
         <span className="text-xs tabular-nums text-golive-muted">{fmtNum(visiveis.length)} de {fmtNum(daLista.length)} {subaba === "clientes" ? "clientes" : "contratos"}{filial ? ` na filial ${filial}` : ""}{subaba === "a_faturar" ? " · sem data de último faturamento, em qualquer período" : noPeriodo(periodo)}</span>
+        <button type="button" className={`${botao} ml-auto`} disabled={!visiveis.length} onClick={() => exportarIndicador(lista, visiveis, filial)}
+          title="Baixa em Excel todas as linhas desta lista, na filial, no período e na busca que estão valendo">
+          <FileSpreadsheet className="h-4 w-4" /> Exportar Excel
+        </button>
       </div>
       {subaba === "nao_efetivados" && <NaoEfetivadosTable projetos={visiveis} />}
       {subaba === "contratos" && <FaturadoContratosTable projetos={visiveis} />}
