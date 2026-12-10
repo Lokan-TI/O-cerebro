@@ -194,6 +194,11 @@
     cursor: grab;
   }
 
+  /* Durante o arrasto quem recebe o cursor é o card inteiro, não o que está dentro dele. */
+  .golive [data-arrasto] * {
+    pointer-events: none;
+  }
+
   .golive [data-arrasto="origem"] {
     opacity: 0.4;
   }
