@@ -13,12 +13,12 @@ const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >
 // Indicadores só do TOTVS, pela extração, no período pedido e na filial do projeto.
 // - naoEfetivados: os projetos com status diferente de Efetivado, pelo Val. Projeto. No período vale a data de
 //   inclusão do projeto.
-// - clientes: um por cliente com item faturado no período (data em Ult. Faturam), pelo Vr.Base de cada item. A
-//   extração traz só o último faturamento de cada item: o item faturado mais de uma vez conta uma vez.
 // - efetivados: os projetos com status Efetivado e item faturado no período (data em Ult. Faturam), do maior
 //   faturado ao menor: são os contratos ativos gerando receita. semFaturamento conta os outros efetivados da filial.
+// - clientes: o faturado, que é o desses efetivados: um por cliente, pelo Vr.Base de cada item com data. A
+//   extração traz só o último faturamento de cada item: o item faturado mais de uma vez conta uma vez.
 // - comOutroStatus: os projetos com item faturado no período e status diferente de Efetivado (em digitação ou
-//   perdidos). Ficam fora dos efetivados; o valor deles entra só no faturado.
+//   perdidos). Ficam fora dos efetivados e do faturado; o card do faturado avisa quanto eles somam.
 // - naoFaturados: os projetos com status Efetivado ainda não faturados, do maior valor ao menor: os que não têm
 //   data em nenhum item e os que têm item de valor sem data ("pend", pelo Vr.Base). O item sem data com Vr.Base
 //   zerado fica fora: não há valor a faturar por ele. Sem data não há período: a lista não segue o período.
@@ -32,12 +32,15 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
     .sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
 
   const grupos = new Map();
+  const comOutroStatus = [];
   for (const p of daFilial) {
     const fat = p.faturamento.filter((f) => noPeriodo(f.dia, periodo));
     if (!fat.length) continue;
+    const faturado = { ...p, fatItens: soma(fat, (f) => f.itens), fatValor: soma(fat, (f) => f.valor), fatAte: ultima(fat.map((f) => f.dia)) };
+    if (p.status !== "Efetivado") { comOutroStatus.push(faturado); continue; }
     const k = chave(p);
     const g = grupos.get(k) || grupos.set(k, { key: k, raiz: raiz(p), legado: legados.has(k), projetos: [] }).get(k);
-    g.projetos.push({ ...p, fatItens: soma(fat, (f) => f.itens), fatValor: soma(fat, (f) => f.valor), fatAte: ultima(fat.map((f) => f.dia)) });
+    g.projetos.push(faturado);
   }
   const clientes = [...grupos.values()].map((g) => {
     const nomes = distintos(g.projetos.map((p) => p.nome));
@@ -45,12 +48,10 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
     return {
       ...g, nomes, nome: nomes[0] || "Sem cliente informado", docs: distintos(g.projetos.map(documento)).sort(),
       filiais: distintos(g.projetos.map((p) => p.filial)).sort(), itens: soma(g.projetos, (p) => p.fatItens), ate: ultima(g.projetos.map((p) => p.fatAte)),
-      valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado), outroStatus: valorDe((p) => p.status !== "Efetivado"),
+      valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado),
     };
   }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
-  const faturados = clientes.flatMap((c) => c.projetos).sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
-  const efetivados = faturados.filter((p) => p.status === "Efetivado");
-  const comOutroStatus = faturados.filter((p) => p.status !== "Efetivado");
+  const efetivados = clientes.flatMap((c) => c.projetos).sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
   const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - efetivados.length;
   const naoFaturados = daFilial.filter((p) => p.status === "Efetivado").map((p) => {
     const pend = p.semData.filter((i) => i.valor);

@@ -4,8 +4,8 @@ import { br, brl } from "@/lib/goLive/formato";
 const LIMITE = 400;
 const fraco = "text-gray-500 text-xs ml-1";
 
-// Uma linha por cliente com item faturado no período, do maior valor ao menor. O valor soma os contratos dele no
-// TOTVS, migrados e feitos direto.
+// Uma linha por cliente com item faturado no período em contrato efetivado, do maior valor ao menor. O valor soma
+// os contratos efetivados dele no TOTVS, migrados e feitos direto.
 export default function FaturadoClientesTable({ clientes }) {
   return (
     <div className="golive-grade">
