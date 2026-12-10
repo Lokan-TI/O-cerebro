@@ -6,6 +6,8 @@ import { br, brl } from "@/lib/goLive/formato";
 import NaoFaturadosItens from "./NaoFaturadosItens";
 
 const LIMITE = 400;
+const COLUNAS = ["Projeto", "Filial", "Cont.Legado", "Cliente", "CNPJ / CPF", "Situação", "Itens sem faturar", "Próximo faturamento", "A faturar"];
+const A_DIREITA = ["Itens sem faturar", "A faturar"];
 const seta = "mr-1 inline h-3.5 w-3.5";
 
 // Uma linha por contrato efetivado ainda não faturado, do maior valor a faturar ao menor, com o status em
@@ -16,17 +18,7 @@ export default function NaoFaturadosTable({ projetos }) {
     <div className="golive-grade">
       <table className="w-full text-sm">
         <thead>
-          <tr>
-            <th className="text-left">Projeto</th>
-            <th className="text-left">Filial</th>
-            <th className="text-left">Cont.Legado</th>
-            <th className="text-left">Cliente</th>
-            <th className="text-left">CNPJ / CPF</th>
-            <th className="text-left">Situação</th>
-            <th className="text-right">Itens sem faturar</th>
-            <th className="text-left">Próximo faturamento</th>
-            <th className="text-right">A faturar</th>
-          </tr>
+          <tr>{COLUNAS.map((c) => <th key={c} className={A_DIREITA.includes(c) ? "text-right" : "text-left"}>{c}</th>)}</tr>
         </thead>
         <tbody>
           {projetos.slice(0, LIMITE).map((p) => {

@@ -25,11 +25,8 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
   const subaba = SUBABA[lista];
   const daLista = { nao_efetivados: naoEfetivados, efetivados, a_faturar: naoFaturados, legado, faturado: clientes }[lista];
   const visiveis = daLista.filter((x) => casaIndicador(x, busca));
-  const subabas = [{ id: "nao_efetivados", label: "Não efetivados", n: fmtNum(naoEfetivados.length) }, { id: "contratos", label: "Efetivados com faturamento", n: fmtNum(efetivados.length) },
-    { id: "a_faturar", label: "Ainda não faturados", n: fmtNum(naoFaturados.length) }, { id: "clientes", label: "Faturado por cliente", n: fmtNum(clientes.length) }];
-  const recortes = {
-    clientes: [{ id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }, { id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }],
-  };
+  const subabas = [{ id: "nao_efetivados", label: "Não efetivados", n: fmtNum(naoEfetivados.length) }, { id: "contratos", label: "Efetivados com faturamento", n: fmtNum(efetivados.length) }, { id: "a_faturar", label: "Ainda não faturados", n: fmtNum(naoFaturados.length) }, { id: "clientes", label: "Faturado por cliente", n: fmtNum(clientes.length) }];
+  const recortes = { clientes: [{ id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }, { id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }] };
 
   return (
     <div className="space-y-5">
