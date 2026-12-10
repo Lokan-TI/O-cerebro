@@ -11,8 +11,8 @@ const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace("."
 const chip = "w-fit rounded-md px-2 py-1 text-xs";
 
 // Faixa de totais do painel: os contratos do TOTVS conferidos com os do Sisloc, que é a referência. São três
-// blocos: o do Sisloc, o do TOTVS (só os projetos efetivados e faturados) e o dos migrados (validados pelo número, em
-// qualquer status). Acompanham a filial selecionada; os demais números e a nota abrem em "Ver detalhes".
+// blocos: o do Sisloc, o do TOTVS (só os projetos efetivados e faturados) e o dos contratos legados (os efetivados e
+// faturados com Cont.Legado). Acompanham a filial selecionada; os demais números e a nota abrem em "Ver detalhes".
 export default function TotaisTopo({ dados, filial, onLimparFilial }) {
   const [aberto, setAberto] = useState(false);
   const { sisloc, totvs, migrados } = useMemo(() => resumoTotvs(dados, filial), [dados, filial]);
@@ -35,9 +35,9 @@ export default function TotaisTopo({ dados, filial, onLimparFilial }) {
           {legado && <p className={`${chip} bg-golive-direct/15 text-golive-direct`}>{fmtNum(totvs.faturadosNovos)} novos, feitos direto no TOTVS</p>}
         </TotaisBloco>
         {legado && (
-          <TotaisBloco titulo="Migrados do Sisloc" fraco="validados pelo número" valor={fmtNum(migrados.total)} cor="text-golive-ok"
+          <TotaisBloco titulo="Contratos legados" fraco="efetivados e faturados" valor={fmtNum(totvs.faturadosLegado)} cor="text-golive-ok"
             lado={<AnelCobertura parte={sisloc.noTotvs} total={sisloc.total} dica="Contratos do Sisloc que têm contrato no TOTVS" />}>
-            <p>{pct(migrados.total, totvs.total)} dos {fmtNum(totvs.total)} contratos do TOTVS, em qualquer status</p>
+            <p>{pct(totvs.faturadosLegado, totvs.faturados)} dos {fmtNum(totvs.faturados)} projetos efetivados e faturados do TOTVS</p>
             {faltam > 0 && <p className={`${chip} bg-golive-warn/15 text-golive-warn`}>faltam {fmtNum(faltam)} contratos do Sisloc no TOTVS</p>}
           </TotaisBloco>
         )}
@@ -47,10 +47,10 @@ export default function TotaisTopo({ dados, filial, onLimparFilial }) {
       </button>
       {aberto && (
         <div className="mt-3 space-y-2 rounded-2xl border border-golive-line bg-golive-surface p-5 text-sm text-golive-muted">
-          {legado && <p>Migrados do Sisloc: {fmtNum(migrados.efetivados)} efetivados · {fmtNum(migrados.total - migrados.efetivados)} não efetivados.</p>}
+          {legado && <p>Migrados do Sisloc, validados pelo número, em qualquer status: {fmtNum(migrados.total)} projetos · {fmtNum(migrados.efetivados)} efetivados · {fmtNum(migrados.total - migrados.efetivados)} não efetivados.</p>}
           {legado && <p>No Sisloc, {fmtNum(sisloc.noTotvs)} de {fmtNum(sisloc.total)} contratos têm contrato no TOTVS ({pct(sisloc.noTotvs, sisloc.total)}){faltam > 0 && <span className="text-golive-warn"> · faltam {fmtNum(faltam)}</span>}.</p>}
-          {legado && totvs.faturadosSemContrato > 0 && <p>Projetos no TOTVS: dos {fmtNum(totvs.faturadosLegado)} com número de contrato legado, {fmtNum(totvs.faturadosSemContrato)} trazem um número que não é o de nenhum contrato do Sisloc.</p>}
-          <p className="text-xs">Projetos no TOTVS = projetos da extração com status Efetivado e pelo menos um item com data de último faturamento (Ult. Faturam), em qualquer data; o bloco não segue o período da aba Indicadores. Com número de contrato legado = projetos com a coluna Cont.Legado preenchida; novos = projetos sem Cont.Legado, feitos direto no TOTVS: as duas linhas somadas dão o total do bloco. Migrados do Sisloc = projetos cujo Cont.Legado é o número de um contrato do Sisloc da mesma filial (ou, quando não há, de mesmo número e mesmo cliente em outra filial), em qualquer status. Um contrato do Sisloc pode ter virado mais de um no TOTVS.</p>
+          {legado && totvs.faturadosSemContrato > 0 && <p>Contratos legados: dos {fmtNum(totvs.faturadosLegado)} efetivados e faturados com número de contrato legado, {fmtNum(totvs.faturadosSemContrato)} trazem um número que não é o de nenhum contrato do Sisloc.</p>}
+          <p className="text-xs">Projetos no TOTVS = projetos da extração com status Efetivado e pelo menos um item com data de último faturamento (Ult. Faturam), em qualquer data; o bloco não segue o período da aba Indicadores. Com número de contrato legado = projetos com a coluna Cont.Legado preenchida; novos = projetos sem Cont.Legado, feitos direto no TOTVS: as duas linhas somadas dão o total do bloco, e a primeira é o número do bloco Contratos legados. Migrados do Sisloc = projetos cujo Cont.Legado é o número de um contrato do Sisloc da mesma filial (ou, quando não há, de mesmo número e mesmo cliente em outra filial), em qualquer status. Um contrato do Sisloc pode ter virado mais de um no TOTVS.</p>
         </div>
       )}
     </section>

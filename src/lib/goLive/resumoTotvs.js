@@ -17,7 +17,7 @@ export function resumoTotvs({ linhas, diretos }, filial) {
   const totvs = [...migrados, ...semContrato, ...feitosDireto];
   return {
     sisloc: { total: sisloc.length, encerrados: sisloc.filter((l) => l.encerrada).length, noTotvs: sisloc.filter((l) => l.projetos.length).length },
-    totvs: { total: totvs.length, faturados: faturados(totvs), faturadosLegado: faturados([...migrados, ...semContrato]), faturadosSemContrato: faturados(semContrato), faturadosNovos: faturados(feitosDireto) },
+    totvs: { faturados: faturados(totvs), faturadosLegado: faturados([...migrados, ...semContrato]), faturadosSemContrato: faturados(semContrato), faturadosNovos: faturados(feitosDireto) },
     migrados: { total: migrados.length, efetivados: efetivados(migrados) },
   };
 }
