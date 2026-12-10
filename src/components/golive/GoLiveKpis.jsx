@@ -38,7 +38,7 @@ export default function GoLiveKpis({ linhas, filiais, selecionado, onSelecionar 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <CardsMenu {...painel} className="col-span-full flex justify-end" />
-      {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
+      {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} arrasto={painel.arrastar(i)} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
     </div>
   );
 }

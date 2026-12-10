@@ -30,7 +30,7 @@ export default function ClientesKpis({ clientes, selecionado, onSelecionar }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       <CardsMenu {...painel} className="col-span-full flex justify-end" />
-      {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} voltar="Voltar aos clientes que podem ter parado ou reduzido" onClick={() => onSelecionar(i.id)} />)}
+      {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} arrasto={painel.arrastar(i)} ativo={selecionado === i.id} voltar="Voltar aos clientes que podem ter parado ou reduzido" onClick={() => onSelecionar(i.id)} />)}
     </div>
   );
 }

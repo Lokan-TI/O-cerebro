@@ -189,6 +189,20 @@
     @apply mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle;
   }
 
+  /* Card sendo arrastado para outra posição: o que saiu do lugar fica apagado e o que vai recebê-lo, marcado. */
+  .golive div[draggable="true"] {
+    cursor: grab;
+  }
+
+  .golive [data-arrasto="origem"] {
+    opacity: 0.4;
+  }
+
+  .golive [data-arrasto="alvo"] {
+    outline: 2px dashed hsl(var(--golive-accent));
+    outline-offset: 3px;
+  }
+
   .golive table thead {
     position: sticky;
     top: 0;

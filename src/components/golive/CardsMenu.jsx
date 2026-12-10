@@ -1,12 +1,13 @@
 import { Palette, RotateCcw } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { guardaveis } from "@/lib/goLive/cards";
 import CardsMenuLinha from "./CardsMenuLinha";
 
 // Personalização dos cards de um grupo: o título, a cor do número e a posição de cada card. Recebe o que o
 // useCards devolve. Só mexe no visual (os valores continuam vindo das planilhas) e só aparece para quem pode mudar.
 export default function CardsMenu({ cards, salvar, podeEditar, className }) {
   if (!podeEditar) return null;
-  const base = cards.map((c) => ({ id: c.id, titulo: c.label === c.padrao ? "" : c.label, cor: c.corId }));
+  const base = guardaveis(cards);
   const mudar = (id, campos) => salvar(base.map((c) => (c.id === id ? { ...c, ...campos } : c)));
   const mover = (i, passo) => { const n = [...base]; [n[i], n[i + passo]] = [n[i + passo], n[i]]; salvar(n); };
 
@@ -19,7 +20,7 @@ export default function CardsMenu({ cards, salvar, podeEditar, className }) {
           </button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-[26rem] max-w-[90vw] max-h-[70vh] overflow-y-auto border-golive-line bg-golive-raised text-golive-ink">
-          <p className="text-xs leading-relaxed text-golive-muted">Título, cor do número e posição de cada card. Vale para todos que abrem o painel. Os valores continuam vindo das planilhas enviadas.</p>
+          <p className="text-xs leading-relaxed text-golive-muted">Título, cor do número e posição de cada card. A posição também muda arrastando o card na tela até o lugar de outro. Vale para todos que abrem o painel. Os valores continuam vindo das planilhas enviadas.</p>
           <div className="mt-2 divide-y divide-golive-line">
             {cards.map((c, i) => (
               <CardsMenuLinha key={c.id} card={c} onMudar={(campos) => mudar(c.id, campos)}

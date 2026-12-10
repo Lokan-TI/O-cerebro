@@ -19,3 +19,17 @@ export function aplicar(itens, salvos) {
     return { ...c, label: s?.titulo || c.label, padrao: c.label, corId: CORES[s?.cor] ? s.cor : "", tom: CORES[s?.cor] };
   });
 }
+
+// O que se guarda de cada card, na ordem da tela: o título e a cor escolhidos (em branco valem os originais).
+export const guardaveis = (cards) => cards.map((c) => ({ id: c.id, titulo: c.label === c.padrao ? "" : c.label, cor: c.corId }));
+
+// Os cards com um deles levado para o lugar de outro: os que estão no caminho andam uma posição. Devolve null
+// quando não há o que mudar (o mesmo card, um card que não é do grupo ou o card fixo).
+export function mover(cards, id, alvo) {
+  const de = cards.findIndex((c) => c.id === id);
+  const para = cards.findIndex((c) => c.id === alvo);
+  if (de < 0 || para < 0 || de === para || cards[de].fixo || cards[para].fixo) return null;
+  const novos = [...cards];
+  novos.splice(para, 0, novos.splice(de, 1)[0]);
+  return novos;
+}

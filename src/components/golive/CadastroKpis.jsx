@@ -31,7 +31,7 @@ export default function CadastroKpis({ linhas, selecionado, onSelecionar }) {
         const parte = linhas.length ? (100 * c.lista.length) / linhas.length : 0;
         const ativo = selecionado === c.id;
         return (
-          <button key={c.id} type="button" onClick={() => onSelecionar(c.id)} aria-pressed={ativo} title={ativo ? "Voltar aos contratos com pendência" : "Ver na lista abaixo"}
+          <button key={c.id} {...painel.arrastar(c)} type="button" onClick={() => onSelecionar(c.id)} aria-pressed={ativo} title={ativo ? "Voltar aos contratos com pendência" : "Ver na lista abaixo"}
             className={`flex flex-col p-5 text-left transition-colors ${cartao} ${ativo ? "!border-golive-accent !bg-golive-raised" : "hover:bg-golive-raised"}`}>
             <span className={rotulo}>{c.label}</span>
             <span className={`mt-2 text-3xl ${numero} ${cor}`}>

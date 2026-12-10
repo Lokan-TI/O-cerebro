@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { isAdmin } from "@/lib/access";
+import { PARADO, arrasto } from "./arrasto";
 import { aplicar } from "./cards";
 
 const CHAVE = ["golive-cards"];
@@ -14,9 +16,11 @@ let fila = Promise.resolve();
 
 // Cards de um grupo do painel com a personalização guardada (título, cor do número e posição). Ela vale para
 // todos que abrem o painel e só administradores mudam. "salvar" recebe os cards na ordem nova, cada um com o
-// título e a cor escolhidos; a lista vazia volta ao padrão.
+// título e a cor escolhidos; a lista vazia volta ao padrão. "arrastar" devolve o que o card recebe na tela para
+// mudar de posição sendo arrastado até o lugar de outro.
 export default function useCards(grupo, itens) {
   const { user } = useAuth();
+  const [arrastando, setArrastando] = useState(PARADO);
   const qc = useQueryClient();
   const { data } = useQuery(CONSULTA);
   const cards = aplicar(itens, data?.find((r) => r.grupo === grupo)?.cards || []);
@@ -33,5 +37,6 @@ export default function useCards(grupo, itens) {
     return gravacao;
   };
   // Só depois de a personalização guardada chegar: antes disso uma mudança gravaria por cima dela.
-  return { cards, salvar, podeEditar: isAdmin(user) && !!data };
+  const podeEditar = isAdmin(user) && !!data;
+  return { cards, salvar, podeEditar, arrastar: podeEditar ? arrasto(cards, salvar, arrastando, setArrastando) : () => ({}) };
 }

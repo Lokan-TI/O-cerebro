@@ -8,10 +8,11 @@ const TOM = {
 };
 
 // Um indicador do painel. O card é também um filtro: clicar mostra na lista os contratos dele e clicar de novo
-// volta ao filtro inicial da lista ("voltar" diz qual é; "dica" diz onde a lista dele abre).
-export default function GoLiveKpiCard({ item, ativo, onClick, grande, dica = "Ver na lista abaixo", voltar = "Voltar aos contratos com diferença" }) {
+// volta ao filtro inicial da lista ("voltar" diz qual é; "dica" diz onde a lista dele abre). "arrasto" é o que
+// ele recebe para mudar de posição sendo arrastado.
+export default function GoLiveKpiCard({ item, ativo, onClick, grande, arrasto, dica = "Ver na lista abaixo", voltar = "Voltar aos contratos com diferença" }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={!!ativo} title={ativo ? voltar : dica}
+    <button {...arrasto} type="button" onClick={onClick} aria-pressed={!!ativo} title={ativo ? voltar : dica}
       className={`relative flex flex-col p-5 text-left transition-colors ${cartao} ${ativo ? "!border-golive-accent !bg-golive-raised" : "hover:bg-golive-raised"}`}>
       <span className={rotulo}>{item.label}</span>
       <span className={`mt-2 ${numero} ${grande ? "text-3xl" : "text-2xl"} ${item.tom?.texto || TOM[item.color] || "text-golive-ink"}`}>{item.value}</span>

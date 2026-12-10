@@ -23,7 +23,7 @@ export default function EmailsKpis({ clientes, pares, selecionado, onSelecionar 
       </button>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:col-span-3">
         {cards.map((c) => (
-          <button key={c.id} type="button" onClick={() => onSelecionar(c.id)} aria-pressed={selecionado === c.id} title={dica(c.id)} className={`p-4 ${caixa(selecionado === c.id)}`}>
+          <button key={c.id} {...painel.arrastar(c)} type="button" onClick={() => onSelecionar(c.id)} aria-pressed={selecionado === c.id} title={dica(c.id)} className={`p-4 ${caixa(selecionado === c.id)}`}>
             <span className={rotulo}>{c.label}</span>
             <span className={`mt-2 text-2xl ${numero} ${c.tom?.texto || c.cor}`}>{fmtNum(c.n)} <span className="font-sans text-xs font-normal text-golive-muted">clientes</span></span>
             <span className="mt-1 text-xs text-golive-muted">{fmtNum(c.projetos)} projetos</span>

@@ -40,7 +40,7 @@ export default function TotaisTopo({ dados, filial, onLimparFilial }) {
         <CardsMenu {...painel} className="ml-auto" />
       </div>
       <div className="grid gap-6 md:grid-cols-3 md:divide-x md:divide-golive-line">
-        {painel.cards.map((b) => <TotaisBloco key={b.id} titulo={b.label} fraco={b.fraco} valor={b.valor} cor={b.tom?.texto || b.cor} lado={b.lado}>{b.linhas}</TotaisBloco>)}
+        {painel.cards.map((b) => <TotaisBloco key={b.id} titulo={b.label} fraco={b.fraco} valor={b.valor} cor={b.tom?.texto || b.cor} lado={b.lado} arrasto={painel.arrastar(b)}>{b.linhas}</TotaisBloco>)}
       </div>
       <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="mt-4 inline-flex items-center gap-1 text-xs text-golive-muted hover:text-golive-ink">
         {aberto ? "Ocultar detalhes" : "Ver detalhes"} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${aberto ? "rotate-180" : ""}`} />
