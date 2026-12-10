@@ -15,6 +15,8 @@ const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >
 //   inclusão do projeto.
 // - clientes: um por cliente com item faturado no período (data em Ult. Faturam), pelo Vr.Base de cada item. A
 //   extração traz só o último faturamento de cada item: o item faturado mais de uma vez conta uma vez.
+// - efetivados: os projetos com status Efetivado e item faturado no período, do maior faturado ao menor: são os
+//   contratos ativos gerando receita. semFaturamento conta os outros efetivados da filial.
 // Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
 // faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. "dados" vem de conciliar().
 export function indicadores({ linhas, diretos }, filial, periodo) {
@@ -41,10 +43,13 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
       valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado), naoEfetivado: valorDe((p) => p.status !== "Efetivado"),
     };
   }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
-  return { naoEfetivados, clientes };
+  const efetivados = clientes.flatMap((c) => c.projetos).filter((p) => p.status === "Efetivado")
+    .sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
+  const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - efetivados.length;
+  return { naoEfetivados, efetivados, semFaturamento, clientes };
 }
 
-// Busca das duas listas (clientes com faturamento e contratos não efetivados): nome, CNPJ ou CPF (com ou sem
+// Busca das listas dos indicadores (clientes com faturamento e contratos): nome, CNPJ ou CPF (com ou sem
 // pontuação), código do cliente, número do projeto ou do Cont.Legado.
 export function casaIndicador(x, busca) {
   const q = busca.trim().toLowerCase();

@@ -21,7 +21,7 @@ export default function PeriodoFiltro({ periodo, onPeriodo }) {
         <PopoverContent align="start" className="w-80 space-y-3 border-golive-line bg-golive-raised text-golive-ink">
           <label className={linha}>De <input type="date" value={periodo.de} max={periodo.ate || undefined} onChange={mudar("de")} className={campo} /></label>
           <label className={linha}>Até <input type="date" value={periodo.ate} min={periodo.de || undefined} onChange={mudar("ate")} className={campo} /></label>
-          <p className="text-xs text-golive-muted">Vale a data de inclusão do contrato nos não efetivados e a data de último faturamento do item no faturado. Sem datas, entra a extração inteira.</p>
+          <p className="text-xs text-golive-muted">Vale a data de inclusão do contrato nos não efetivados e a data de último faturamento do item nos efetivados com faturamento e no faturado. Sem datas, entra a extração inteira.</p>
         </PopoverContent>
       </Popover>
       {ativo && (
