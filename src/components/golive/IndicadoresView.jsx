@@ -12,21 +12,20 @@ import Segmento from "./Segmento";
 // O período que está valendo, dito junto da lista.
 const noPeriodo = ({ de, ate }) => (de && ate ? ` · de ${br(de)} a ${br(ate)}` : de ? ` · a partir de ${br(de)}` : ate ? ` · até ${br(ate)}` : "");
 // A subaba de cada lista e a lista que cada subaba abre primeiro.
-const SUBABA = { nao_efetivados: "nao_efetivados", efetivados: "contratos", outro_status: "contratos", legado: "clientes", faturado: "clientes" };
+const SUBABA = { nao_efetivados: "nao_efetivados", efetivados: "contratos", legado: "clientes", faturado: "clientes" };
 const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", clientes: "legado" };
 
 // Indicadores só do TOTVS: o período, os cinco cards e, nas subabas, as listas deles: os contratos que não
-// viraram efetivos, os efetivados com faturamento (todos ou só os que a extração traz com outro status) e o
-// faturado por cliente (dos clientes legado ou de todos). O card clicado abre a lista dele.
+// viraram efetivos, os efetivados com faturamento (só os de status Efetivado com data de último faturamento) e
+// o faturado por cliente (dos clientes legado ou de todos). O card clicado abre a lista dele.
 export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista, onLista, filial, busca }) {
-  const { naoEfetivados, efetivados, comOutroStatus, clientes } = indicadores;
+  const { naoEfetivados, efetivados, clientes } = indicadores;
   const legado = clientes.filter((c) => c.legado);
   const subaba = SUBABA[lista];
-  const daLista = { nao_efetivados: naoEfetivados, efetivados, outro_status: comOutroStatus, legado, faturado: clientes }[lista];
+  const daLista = { nao_efetivados: naoEfetivados, efetivados, legado, faturado: clientes }[lista];
   const visiveis = daLista.filter((x) => casaIndicador(x, busca));
   const subabas = [{ id: "nao_efetivados", label: "Não efetivados", n: fmtNum(naoEfetivados.length) }, { id: "contratos", label: "Efetivados com faturamento", n: fmtNum(efetivados.length) }, { id: "clientes", label: "Faturado por cliente", n: fmtNum(clientes.length) }];
   const recortes = {
-    contratos: [{ id: "efetivados", label: "Todos", n: fmtNum(efetivados.length) }, { id: "outro_status", label: "Com outro status na extração", n: fmtNum(comOutroStatus.length) }],
     clientes: [{ id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }, { id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }],
   };
 
@@ -37,7 +36,7 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
         <span className="text-xs text-golive-muted">{filial ? `Filial ${filial}` : "Todas as filiais"}</span>
         <div className="ml-auto"><IndicadoresNota /></div>
       </div>
-      <IndicadoresKpis {...indicadores} selecionado={lista === "outro_status" ? "efetivados" : lista} onSelecionar={onLista} />
+      <IndicadoresKpis {...indicadores} selecionado={lista} onSelecionar={onLista} />
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <Segmento opcoes={subabas} valor={subaba} onValor={(id) => { if (id !== subaba) onLista(ABRE[id]); }} />
         {recortes[subaba] && <Segmento opcoes={recortes[subaba]} valor={lista} onValor={onLista} />}

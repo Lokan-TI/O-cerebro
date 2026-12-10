@@ -15,12 +15,10 @@ const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >
 //   inclusão do projeto.
 // - clientes: um por cliente com item faturado no período (data em Ult. Faturam), pelo Vr.Base de cada item. A
 //   extração traz só o último faturamento de cada item: o item faturado mais de uma vez conta uma vez.
-// - efetivados: os projetos com item faturado no período, do maior faturado ao menor: são os contratos ativos
-//   gerando receita, os mesmos do faturado. A data em Ult. Faturam mostra que o contrato foi faturado, e por isso
-//   ele conta como efetivado com qualquer status. semFaturamento conta os projetos com status Efetivado da filial
-//   sem item faturado no período.
-// - comOutroStatus: entre os efetivados, os que a extração traz com status diferente de Efetivado (em digitação
-//   ou perdidos). Seguem também em naoEfetivados, que vai pelo status.
+// - efetivados: os projetos com status Efetivado e item faturado no período (data em Ult. Faturam), do maior
+//   faturado ao menor: são os contratos ativos gerando receita. semFaturamento conta os outros efetivados da filial.
+// - comOutroStatus: os projetos com item faturado no período e status diferente de Efetivado (em digitação ou
+//   perdidos). Ficam fora dos efetivados; o valor deles entra só no faturado.
 // Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
 // faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. "dados" vem de conciliar().
 export function indicadores({ linhas, diretos }, filial, periodo) {
@@ -47,9 +45,10 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
       valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado), outroStatus: valorDe((p) => p.status !== "Efetivado"),
     };
   }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
-  const efetivados = clientes.flatMap((c) => c.projetos).sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
-  const comOutroStatus = efetivados.filter((p) => p.status !== "Efetivado");
-  const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - (efetivados.length - comOutroStatus.length);
+  const faturados = clientes.flatMap((c) => c.projetos).sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
+  const efetivados = faturados.filter((p) => p.status === "Efetivado");
+  const comOutroStatus = faturados.filter((p) => p.status !== "Efetivado");
+  const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - efetivados.length;
   return { naoEfetivados, efetivados, comOutroStatus, semFaturamento, clientes };
 }
 

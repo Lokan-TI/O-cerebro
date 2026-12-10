@@ -25,9 +25,9 @@ export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroSta
     { id: "valor", lista: "nao_efetivados", label: "Valor dos não efetivados", value: brl(soma(naoEfetivados, "valor")), sub: `Em digitação ${brl(soma(digitacao, "valor"))} · perdidos ${brl(soma(perdidos, "valor"))}`,
       extras: [semValor ? `Com Val. Projeto zerado: ${fmtNum(semValor)} contratos` : null], color: "text-red-400", destaque: true },
     { id: "efetivados", lista: "efetivados", label: "Efetivados com faturamento", value: `${fmtNum(efetivados.length)} contratos`, sub: `${fmtNum(migrados)} migrados (Cont.Legado) · ${fmtNum(efetivados.length - migrados)} feitos direto no TOTVS`,
-      extras: [semFaturamento ? `Efetivados sem faturamento no período: ${fmtNum(semFaturamento)} contratos` : null, comOutroStatus.length ? `Deles, com status ${status} na extração: ${fmtNum(comOutroStatus.length)} contratos` : null], color: "text-green-400" },
-    { id: "faturado", lista: "faturado", label: "Faturado no TOTVS", value: brl(faturado), sub: `Último faturamento de ${fmtNum(soma(clientes, "itens"))} itens · ${fmtNum(efetivados.length)} contratos · ${fmtNum(clientes.length)} clientes`,
-      extras: [emOutroStatus ? `Em contratos com status ${status} na extração: ${brl(emOutroStatus)}` : null], color: "text-green-400" },
+      extras: [semFaturamento ? `Efetivados sem faturamento no período: ${fmtNum(semFaturamento)} contratos` : null], color: "text-green-400" },
+    { id: "faturado", lista: "faturado", label: "Faturado no TOTVS", value: brl(faturado), sub: `Último faturamento de ${fmtNum(soma(clientes, "itens"))} itens · ${fmtNum(efetivados.length + comOutroStatus.length)} contratos · ${fmtNum(clientes.length)} clientes`,
+      extras: [comOutroStatus.length ? `Em ${fmtNum(comOutroStatus.length)} contratos com status ${status} na extração: ${brl(emOutroStatus)}` : null], color: "text-green-400" },
     { id: "legado", lista: "legado", label: "Faturado de clientes legado", value: brl(faturadoLegado), sub: `${fmtNum(legado.length)} clientes · ${pct(faturadoLegado, faturado)} do faturado`,
       extras: legado.length ? [`Em contratos migrados (Cont.Legado): ${brl(soma(legado, "migrado"))}`, `Em contratos novos, feitos direto no TOTVS: ${brl(soma(legado, "direto"))}`] : [], color: "text-green-400" },
   ];
