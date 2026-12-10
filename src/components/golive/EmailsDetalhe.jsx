@@ -1,12 +1,7 @@
+import { CAMPOS_EMAIL } from "@/lib/goLive/emails";
 import { EMAILS } from "@/lib/goLive/regras";
 
 const RESULTADO = Object.fromEntries(EMAILS.map((e) => [e.id, e]));
-const CAMPOS = [
-  ["E-mail no TOTVS", (p) => p.projeto.email],
-  ["Cobrança da ficha (Sisloc)", (p) => p.ficha.emailCobranca],
-  ["Contato da ficha (Sisloc)", (p) => p.ficha.emailContato],
-  ["Cadastro do cliente (Sisloc)", (p) => p.ficha.emailCadastro],
-];
 
 // Os contratos do cliente: o e-mail do projeto no TOTVS ao lado dos e-mails da ficha e do cadastro no Sisloc.
 export default function EmailsDetalhe({ cliente }) {
@@ -23,7 +18,7 @@ export default function EmailsDetalhe({ cliente }) {
             {p.projeto.outroCliente && <span className="text-amber-400">Cliente diferente no TOTVS: {p.projeto.nome} ({p.projeto.cliente})</span>}
           </p>
           <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-3">
-            {CAMPOS.map(([rotulo, valor]) => (
+            {CAMPOS_EMAIL.map(([rotulo, valor]) => (
               <div key={rotulo} className="min-w-0">
                 <p className="text-gray-500">{rotulo}</p>
                 <p className="text-gray-200 break-all">{valor(p) || "—"}</p>

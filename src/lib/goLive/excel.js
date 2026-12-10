@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import * as XLSX from "xlsx-js-style";
 
 const REAIS = '"R$" #,##0.00';
@@ -38,5 +39,8 @@ export function pasta(tabelas) {
   for (const t of tabelas) if (t.linhas.length) XLSX.utils.book_append_sheet(wb, aba(t), t.nome);
   return wb;
 }
+
+// Nome do arquivo baixado: o relatório, a filial que está valendo e o dia.
+export const nomeArquivo = (relatorio, filial) => `${relatorio}${filial ? `_filial_${filial}` : ""}_${format(new Date(), "yyyy-MM-dd")}.xlsx`;
 
 export const baixar = (arquivo, tabelas) => XLSX.writeFile(pasta(tabelas), arquivo);

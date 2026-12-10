@@ -1,7 +1,6 @@
-import { format } from "date-fns";
 import { fmtDoc } from "@/lib/erpFormat";
 import { documento } from "./clientes";
-import { baixar, data, numero, reais, texto } from "./excel";
+import { baixar, data, nomeArquivo, numero, reais, texto } from "./excel";
 
 // As listas dos indicadores do TOTVS em Excel, para conferir contrato por contrato. As colunas são as da tela,
 // com a contagem "x de y" aberta em duas colunas de número. Cada coluna é [título, registro => célula].
@@ -41,7 +40,7 @@ const LISTAS = {
 };
 
 export const tabelasIndicador = (lista, linhas) => LISTAS[lista].tabelas(linhas);
-export const arquivoIndicador = (lista, filial) => `totvs_${LISTAS[lista].arquivo}${filial ? `_filial_${filial}` : ""}_${format(new Date(), "yyyy-MM-dd")}.xlsx`;
+export const arquivoIndicador = (lista, filial) => nomeArquivo(`totvs_${LISTAS[lista].arquivo}`, filial);
 
 // Baixa a lista aberta inteira (todas as linhas dela, não só as que a tela mostra), no recorte de filial, período
 // e busca que está valendo.

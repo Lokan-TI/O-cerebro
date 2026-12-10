@@ -34,13 +34,27 @@ export function paresEmail(linhas) {
   ))));
 }
 
-// Um cliente por linha, com os projetos dele e o pior resultado entre eles (EMAILS vai do pior ao melhor).
-export function clientesEmail(pares) {
+// Os e-mails de cada par: o do projeto no TOTVS e, do Sisloc, os da ficha e o do cadastro do cliente.
+export const CAMPOS_EMAIL = [
+  ["E-mail no TOTVS", (p) => p.projeto.email],
+  ["Cobrança da ficha (Sisloc)", (p) => p.ficha.emailCobranca],
+  ["Contato da ficha (Sisloc)", (p) => p.ficha.emailContato],
+  ["Cadastro do cliente (Sisloc)", (p) => p.ficha.emailCadastro],
+];
+
+// Reúne os pares em grupos, cada um com os projetos dele e o pior resultado entre eles (EMAILS vai do pior ao
+// melhor), do pior resultado ao melhor e, no mesmo resultado, pelo nome. "grupo" dá a chave e os dados do grupo do par.
+function agrupar(pares, grupo) {
   const mapa = new Map();
   for (const p of pares) {
-    const k = `${p.linha.cod}|${p.linha.nome}`;
-    (mapa.get(k) || mapa.set(k, { key: k, cod: p.linha.cod, nome: p.linha.nome, pares: [] }).get(k)).pares.push(p);
+    const g = grupo(p);
+    (mapa.get(g.key) || mapa.set(g.key, { ...g, pares: [] }).get(g.key)).pares.push(p);
   }
-  const clientes = [...mapa.values()].map((c) => ({ ...c, resultado: EMAILS.find((e) => c.pares.some((p) => p.resultado === e.id)).id }));
-  return clientes.sort((a, b) => ORDEM[a.resultado] - ORDEM[b.resultado] || a.nome.localeCompare(b.nome, "pt-BR"));
+  const grupos = [...mapa.values()].map((c) => ({ ...c, resultado: EMAILS.find((e) => c.pares.some((p) => p.resultado === e.id)).id }));
+  return grupos.sort((a, b) => ORDEM[a.resultado] - ORDEM[b.resultado] || a.nome.localeCompare(b.nome, "pt-BR"));
 }
+
+// Um cliente por linha da tela: o do contrato no Sisloc.
+export const clientesEmail = (pares) => agrupar(pares, (p) => ({ key: `${p.linha.cod}|${p.linha.nome}`, cod: p.linha.cod, nome: p.linha.nome }));
+// Um cadastro do TOTVS por linha do Excel: o código e a loja do cliente do projeto.
+export const cadastrosEmail = (pares) => agrupar(pares, (p) => ({ key: `${p.projeto.cliente}|${p.projeto.loja}`, cod: p.projeto.cliente, loja: p.projeto.loja, nome: p.projeto.nome }));
