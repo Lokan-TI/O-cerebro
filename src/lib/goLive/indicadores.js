@@ -17,6 +17,8 @@ const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >
 //   extração traz só o último faturamento de cada item: o item faturado mais de uma vez conta uma vez.
 // - efetivados: os projetos com status Efetivado e item faturado no período, do maior faturado ao menor: são os
 //   contratos ativos gerando receita. semFaturamento conta os outros efetivados da filial.
+// - faturadosNaoEfetivados: os projetos com item faturado no período que hoje têm outro status (em digitação ou
+//   perdidos). Com os efetivados, fecham os contratos do faturado.
 // Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
 // faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. "dados" vem de conciliar().
 export function indicadores({ linhas, diretos }, filial, periodo) {
@@ -43,10 +45,10 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
       valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado), naoEfetivado: valorDe((p) => p.status !== "Efetivado"),
     };
   }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
-  const efetivados = clientes.flatMap((c) => c.projetos).filter((p) => p.status === "Efetivado")
-    .sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
+  const faturados = clientes.flatMap((c) => c.projetos).sort((a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nome, "pt-BR"));
+  const efetivados = faturados.filter((p) => p.status === "Efetivado");
   const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - efetivados.length;
-  return { naoEfetivados, efetivados, semFaturamento, clientes };
+  return { naoEfetivados, efetivados, faturadosNaoEfetivados: faturados.filter((p) => p.status !== "Efetivado"), semFaturamento, clientes };
 }
 
 // Busca das listas dos indicadores (clientes com faturamento e contratos): nome, CNPJ ou CPF (com ou sem
