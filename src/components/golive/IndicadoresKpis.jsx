@@ -30,7 +30,7 @@ export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroSta
       extras: [semFaturamento ? `Efetivados sem faturamento no período: ${fmtNum(semFaturamento)} contratos` : null], color: "text-green-400" },
     { id: "a_faturar", lista: "a_faturar", label: "Efetivados ainda não faturados", value: brl(soma(naoFaturados, "pendValor")), sub: `${fmtNum(naoFaturados.reduce((t, p) => t + p.pend.length, 0))} itens sem data de último faturamento · ${fmtNum(naoFaturados.length)} contratos`,
       extras: [semNenhum ? `Sem nenhum item faturado: ${fmtNum(semNenhum)} contratos` : null], color: "text-red-400" },
-    { id: "faturado", lista: "faturado", label: "Faturado no TOTVS", value: brl(faturado), sub: `Último faturamento de ${fmtNum(soma(clientes, "itens"))} itens · ${fmtNum(efetivados.length)} contratos efetivados · ${fmtNum(clientes.length)} clientes`,
+    { id: "faturado", lista: "faturado", label: "Faturado", value: brl(faturado), sub: `Último faturamento de ${fmtNum(soma(clientes, "itens"))} itens · ${fmtNum(efetivados.length)} contratos efetivados · ${fmtNum(clientes.length)} clientes`,
       extras: [comOutroStatus.length ? `Faturado com status ${status}, fora da conta: ${brl(emOutroStatus)} · ${fmtNum(comOutroStatus.length)} contratos` : null], color: "text-green-400" },
     { id: "legado", lista: "legado", label: "Faturado de clientes legado", value: brl(faturadoLegado), sub: `${fmtNum(legado.length)} clientes · ${pct(faturadoLegado, faturado)} do faturado`,
       extras: legado.length ? [`Em contratos migrados (Cont.Legado): ${brl(soma(legado, "migrado"))}`, `Em contratos novos, feitos direto no TOTVS: ${brl(soma(legado, "direto"))}`] : [], color: "text-green-400" },
