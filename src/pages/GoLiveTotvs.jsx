@@ -41,7 +41,7 @@ export default function GoLiveTotvs() {
   const [busca, setBusca] = useState("");
   // Indicadores do TOTVS: o período e a lista aberta abaixo dos cards.
   const [periodo, setPeriodo] = useState({ de: "", ate: "" });
-  const [lista, setLista] = useState("legado");
+  const [lista, setLista] = useState("com_legado");
   const [gaveta, setGaveta] = useState({ aberta: false, aba: "como" });
   const { contratos, extracao, emails } = useGoLiveDados(podeVer, aba === "emails");
 

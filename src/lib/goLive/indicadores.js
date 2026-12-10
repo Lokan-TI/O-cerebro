@@ -23,10 +23,12 @@ const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >
 //   data em nenhum item e os que têm item de valor sem data ("pend", pelo Vr.Base). O item sem data com Vr.Base
 //   zerado fica fora: não há valor a faturar por ele. Sem data não há período: a lista não segue o período.
 // Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
-// faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. "dados" vem de conciliar().
+// faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. Cada projeto faturado
+// leva "compativel": o Cont.Legado dele é o número de um contrato do relatório do Sisloc. "dados" vem de conciliar().
 export function indicadores({ linhas, diretos }, filial, periodo) {
   const todos = [...linhas, ...diretos].flatMap((l) => l.projetos);
   const legados = new Set([...linhas.filter((l) => l.fichas.length).map((l) => l.cod.slice(0, 8)), ...todos.filter((p) => p.legado).map(chave)].filter(Boolean));
+  const compativeis = new Set(linhas.filter((l) => l.fichas.length).flatMap((l) => l.projetos));
   const daFilial = todos.filter((p) => !filial || p.filial === filial);
   const naoEfetivados = daFilial.filter((p) => p.status !== "Efetivado" && noPeriodo(p.inclusao, periodo))
     .sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
@@ -36,7 +38,7 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
   for (const p of daFilial) {
     const fat = p.faturamento.filter((f) => noPeriodo(f.dia, periodo));
     if (!fat.length) continue;
-    const faturado = { ...p, fatItens: soma(fat, (f) => f.itens), fatValor: soma(fat, (f) => f.valor), fatAte: ultima(fat.map((f) => f.dia)) };
+    const faturado = { ...p, compativel: compativeis.has(p), fatItens: soma(fat, (f) => f.itens), fatValor: soma(fat, (f) => f.valor), fatAte: ultima(fat.map((f) => f.dia)) };
     if (p.status !== "Efetivado") { comOutroStatus.push(faturado); continue; }
     const k = chave(p);
     const g = grupos.get(k) || grupos.set(k, { key: k, raiz: raiz(p), legado: legados.has(k), projetos: [] }).get(k);

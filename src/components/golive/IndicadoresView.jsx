@@ -13,20 +13,25 @@ import Segmento from "./Segmento";
 // O período que está valendo, dito junto da lista.
 const noPeriodo = ({ de, ate }) => (de && ate ? ` · de ${br(de)} a ${br(ate)}` : de ? ` · a partir de ${br(de)}` : ate ? ` · até ${br(ate)}` : "");
 // A subaba de cada lista e a lista que cada subaba abre primeiro.
-const SUBABA = { nao_efetivados: "nao_efetivados", efetivados: "contratos", a_faturar: "a_faturar", legado: "clientes", faturado: "clientes" };
-const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", a_faturar: "a_faturar", clientes: "legado" };
+const SUBABA = { nao_efetivados: "nao_efetivados", efetivados: "contratos", com_legado: "contratos", sem_legado: "contratos", a_faturar: "a_faturar", legado: "clientes", faturado: "clientes" };
+const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", a_faturar: "a_faturar", clientes: "faturado" };
 
-// Indicadores só do TOTVS: o período, os seis cards e, nas subabas, as listas deles: os contratos que não
-// viraram efetivos, os efetivados com faturamento (só os de status Efetivado com data de último faturamento), os
-// efetivados ainda não faturados e o faturado por cliente (dos clientes legado ou de todos). O card clicado abre a lista dele.
+// Indicadores só do TOTVS: o período, os sete cards e, nas subabas, as listas deles: os contratos que não
+// viraram efetivos, os efetivados com faturamento (só os de status Efetivado com data de último faturamento; todos,
+// só os com Cont.Legado ou só os sem), os efetivados ainda não faturados e o faturado por cliente (de todos ou
+// dos clientes legado). O card clicado abre a lista dele.
 export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista, onLista, filial, busca }) {
   const { naoEfetivados, efetivados, naoFaturados, clientes } = indicadores;
   const legado = clientes.filter((c) => c.legado);
   const subaba = SUBABA[lista];
-  const daLista = { nao_efetivados: naoEfetivados, efetivados, a_faturar: naoFaturados, legado, faturado: clientes }[lista];
+  const [comLegado, semLegado] = [efetivados.filter((p) => p.legado), efetivados.filter((p) => !p.legado)];
+  const daLista = { nao_efetivados: naoEfetivados, efetivados, com_legado: comLegado, sem_legado: semLegado, a_faturar: naoFaturados, legado, faturado: clientes }[lista];
   const visiveis = daLista.filter((x) => casaIndicador(x, busca));
   const subabas = [{ id: "nao_efetivados", label: "Não efetivados", n: fmtNum(naoEfetivados.length) }, { id: "contratos", label: "Efetivados com faturamento", n: fmtNum(efetivados.length) }, { id: "a_faturar", label: "Ainda não faturados", n: fmtNum(naoFaturados.length) }, { id: "clientes", label: "Faturado por cliente", n: fmtNum(clientes.length) }];
-  const recortes = { clientes: [{ id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }, { id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }] };
+  const recortes = {
+    contratos: [{ id: "efetivados", label: "Todos", n: fmtNum(efetivados.length) }, { id: "com_legado", label: "Com Cont.Legado", n: fmtNum(comLegado.length) }, { id: "sem_legado", label: "Sem Cont.Legado", n: fmtNum(semLegado.length) }],
+    clientes: [{ id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }, { id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }],
+  };
 
   return (
     <div className="space-y-5">

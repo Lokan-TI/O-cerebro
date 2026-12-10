@@ -7,36 +7,40 @@ const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace("."
 
 // Indicadores do TOTVS no período. Cada card é também o filtro da lista abaixo dele: os dois primeiros abrem os
 // contratos não efetivados; o terceiro, os efetivados com faturamento (os contratos ativos gerando receita); o
-// quarto, os efetivados ainda não faturados; e os outros dois, o faturado dos efetivados com faturamento, por
-// cliente (todos ou só os legado).
+// quarto, os efetivados ainda não faturados; o quinto, o faturado dos efetivados com faturamento, por cliente; e
+// os dois últimos dividem esse faturado pelo Cont.Legado do projeto (com o número, vindo do Sisloc, ou sem ele,
+// feito direto no TOTVS): somados, dão o faturado.
 export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroStatus, semFaturamento, naoFaturados, clientes, selecionado, onSelecionar }) {
   const semNenhum = naoFaturados.filter((p) => !p.faturados).length;
   const perdidos = naoEfetivados.filter((p) => p.status === "Perdido");
   const digitacao = naoEfetivados.filter((p) => p.status !== "Perdido");
   const comLegado = naoEfetivados.filter((p) => p.legado).length;
   const semValor = naoEfetivados.filter((p) => !p.valor).length;
-  const legado = clientes.filter((c) => c.legado);
-  const [faturado, faturadoLegado, emOutroStatus] = [soma(clientes, "valor"), soma(legado, "valor"), soma(comOutroStatus, "fatValor")];
+  const [faturado, emOutroStatus] = [soma(clientes, "valor"), soma(comOutroStatus, "fatValor")];
   // O status que a extração traz nos contratos com item faturado que não estão como Efetivado: ficam fora do faturado.
   const status = [...new Set(comOutroStatus.map((p) => p.status || "em branco"))].join(" ou ");
-  const migrados = efetivados.filter((p) => p.legado).length;
+  const [migrados, novos] = [efetivados.filter((p) => p.legado), efetivados.filter((p) => !p.legado)];
+  // Com Cont.Legado que não é o número de nenhum contrato do relatório do Sisloc.
+  const semContrato = migrados.filter((p) => !p.compativel);
+  const [fatMigrados, fatNovos] = [soma(migrados, "fatValor"), soma(novos, "fatValor")];
 
   const items = [
     { id: "contratos", lista: "nao_efetivados", label: "Contratos não efetivados", value: `${fmtNum(naoEfetivados.length)} contratos`, sub: `${fmtNum(digitacao.length)} em digitação · ${fmtNum(perdidos.length)} perdidos`,
       extras: [comLegado ? `Com Cont.Legado, vindos do Sisloc: ${fmtNum(comLegado)} contratos` : null], color: "text-red-400", destaque: true },
     { id: "valor", lista: "nao_efetivados", label: "Valor dos não efetivados", value: brl(soma(naoEfetivados, "valor")), sub: `Em digitação ${brl(soma(digitacao, "valor"))} · perdidos ${brl(soma(perdidos, "valor"))}`,
       extras: [semValor ? `Com Val. Projeto zerado: ${fmtNum(semValor)} contratos` : null], color: "text-red-400", destaque: true },
-    { id: "efetivados", lista: "efetivados", label: "Efetivados com faturamento", value: `${fmtNum(efetivados.length)} contratos`, sub: `Faturado ${brl(soma(efetivados, "fatValor"))} · ${fmtNum(migrados)} migrados (Cont.Legado) · ${fmtNum(efetivados.length - migrados)} feitos direto no TOTVS`,
+    { id: "efetivados", lista: "efetivados", label: "Efetivados com faturamento", value: `${fmtNum(efetivados.length)} contratos`, sub: `Faturado ${brl(soma(efetivados, "fatValor"))} · ${fmtNum(migrados.length)} migrados (Cont.Legado) · ${fmtNum(novos.length)} feitos direto no TOTVS`,
       extras: [semFaturamento ? `Efetivados sem faturamento no período: ${fmtNum(semFaturamento)} contratos` : null], color: "text-green-400" },
     { id: "a_faturar", lista: "a_faturar", label: "Efetivados ainda não faturados", value: brl(soma(naoFaturados, "pendValor")), sub: `${fmtNum(naoFaturados.reduce((t, p) => t + p.pend.length, 0))} itens sem data de último faturamento · ${fmtNum(naoFaturados.length)} contratos`,
       extras: [semNenhum ? `Sem nenhum item faturado: ${fmtNum(semNenhum)} contratos` : null], color: "text-red-400" },
     { id: "faturado", lista: "faturado", label: "Faturado", value: brl(faturado), sub: `Último faturamento de ${fmtNum(soma(clientes, "itens"))} itens · ${fmtNum(efetivados.length)} contratos efetivados · ${fmtNum(clientes.length)} clientes`,
       extras: [comOutroStatus.length ? `Faturado com status ${status}, fora da conta: ${brl(emOutroStatus)} · ${fmtNum(comOutroStatus.length)} contratos` : null], color: "text-green-400" },
-    { id: "legado", lista: "legado", label: "Faturado de clientes legado", value: brl(faturadoLegado), sub: `${fmtNum(legado.length)} clientes · ${pct(faturadoLegado, faturado)} do faturado`,
-      extras: legado.length ? [`Em contratos migrados (Cont.Legado): ${brl(soma(legado, "migrado"))}`, `Em contratos novos, feitos direto no TOTVS: ${brl(soma(legado, "direto"))}`] : [], color: "text-green-400" },
+    { id: "com_legado", lista: "com_legado", label: "Faturado de projetos com Cont.Legado", value: brl(fatMigrados), sub: `${pct(fatMigrados, faturado)} do faturado · ${fmtNum(migrados.length)} projetos efetivados e faturados`,
+      extras: semContrato.length ? [`Cont.Legado compatível com o Sisloc: ${brl(fatMigrados - soma(semContrato, "fatValor"))} · ${fmtNum(migrados.length - semContrato.length)} projetos`, `Cont.Legado que não é de nenhum contrato do Sisloc: ${brl(soma(semContrato, "fatValor"))} · ${fmtNum(semContrato.length)} projetos`] : [], color: "text-green-400" },
+    { id: "sem_legado", lista: "sem_legado", label: "Faturado de projetos sem Cont.Legado", value: brl(fatNovos), sub: `${pct(fatNovos, faturado)} do faturado · ${fmtNum(novos.length)} projetos efetivados e faturados, feitos direto no TOTVS`, extras: [], color: "text-sky-400" },
   ];
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {items.map((i) => <GoLiveKpiCard key={i.id} item={i} grande ativo={selecionado === i.lista} voltar="É a lista aberta abaixo" onClick={() => onSelecionar(i.lista)} />)}
     </div>
   );
