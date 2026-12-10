@@ -1,6 +1,8 @@
 import { fmtNum } from "@/lib/erpFormat";
 import { recorte } from "@/lib/goLive/conciliar";
 import { brl } from "@/lib/goLive/formato";
+import useCards from "@/lib/goLive/useCards";
+import CardsMenu from "./CardsMenu";
 import GoLiveKpiCard from "./GoLiveKpiCard";
 
 const total = (lista, campo) => lista.reduce((a, l) => a + l[campo], 0);
@@ -32,9 +34,13 @@ export default function GoLiveKpis({ linhas, filiais, selecionado, onSelecionar 
     { id: "sem_valor", label: "Nunca faturada no Sisloc", value: `${fmtNum(semValor.length)} fichas`, sub: "Sem valor para comparar", extras: [semEfetivado.length ? `Sem projeto efetivado no TOTVS: ${fmtNum(semEfetivado.length)} fichas` : null], color: "text-gray-300" },
     { id: "direto", label: "Feito direto no TOTVS", value: `${fmtNum(total(filiais, "novos"))} projetos`, sub: `${brl(total(filiais, "novosValor"))} · fora da comparação`, extras: [semFicha.length ? `Cont.Legado sem ficha de locação: ${fmtNum(semFicha.length)} projetos` : null], color: "text-sky-400" },
   ];
+  const painel = useCards("valores", items);
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
+    <div>
+      <CardsMenu {...painel} className="mb-2 flex justify-end" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
+      </div>
     </div>
   );
 }

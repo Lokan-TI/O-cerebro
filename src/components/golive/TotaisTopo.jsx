@@ -3,6 +3,8 @@ import { ChevronDown, X } from "lucide-react";
 import { fmtNum } from "@/lib/erpFormat";
 import { GO_LIVE } from "@/lib/goLive/regras";
 import { resumoTotvs } from "@/lib/goLive/resumoTotvs";
+import useCards from "@/lib/goLive/useCards";
+import CardsMenu from "./CardsMenu";
 import { rotulo } from "@/lib/goLive/estilo";
 import AnelCobertura from "./AnelCobertura";
 import TotaisBloco from "./TotaisBloco";
@@ -18,6 +20,16 @@ export default function TotaisTopo({ dados, filial, onLimparFilial }) {
   const { sisloc, totvs, migrados } = useMemo(() => resumoTotvs(dados, filial), [dados, filial]);
   const legado = dados.temLegado;
   const faltam = sisloc.total - sisloc.noTotvs;
+  // Os blocos na ordem original; o título, a cor do número e a posição de cada um seguem a personalização guardada.
+  const painel = useCards("topo", [
+    { id: "sisloc", label: "Contratos no Sisloc", fraco: "referência", valor: fmtNum(sisloc.total),
+      linhas: <p>{fmtNum(sisloc.total - sisloc.encerrados)} abertos · {fmtNum(sisloc.encerrados)} encerrados em {GO_LIVE.rotulo}</p> },
+    { id: "totvs", label: "Projetos no TOTVS", fraco: "efetivados e faturados", valor: fmtNum(totvs.faturados),
+      linhas: legado && <><p>{fmtNum(totvs.faturadosLegado)} com número de contrato legado (Cont.Legado)</p><p className={`${chip} bg-golive-direct/15 text-golive-direct`}>{fmtNum(totvs.faturadosNovos)} novos, feitos direto no TOTVS</p></> },
+    legado && { id: "legados", label: "Contratos legados", fraco: "efetivados e faturados", valor: fmtNum(totvs.faturadosLegado), cor: "text-golive-ok",
+      lado: <AnelCobertura parte={sisloc.noTotvs} total={sisloc.total} dica="Contratos do Sisloc que têm contrato no TOTVS" />,
+      linhas: <><p>{pct(totvs.faturadosLegado, totvs.faturados)} dos {fmtNum(totvs.faturados)} projetos efetivados e faturados do TOTVS</p>{faltam > 0 && <p className={`${chip} bg-golive-warn/15 text-golive-warn`}>faltam {fmtNum(faltam)} contratos do Sisloc no TOTVS</p>}</> },
+  ].filter(Boolean));
   return (
     <section className="py-7">
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -25,22 +37,10 @@ export default function TotaisTopo({ dados, filial, onLimparFilial }) {
         {filial
           ? <button type="button" onClick={onLimparFilial} title="Voltar a todas as filiais" className="inline-flex items-center gap-1 rounded-full bg-golive-accent/15 px-2.5 py-1 text-xs text-golive-ink">Filial {filial} <X className="h-3 w-3" /></button>
           : <span className="text-xs text-golive-muted">Todas as filiais</span>}
+        <CardsMenu {...painel} className="ml-auto" />
       </div>
       <div className="grid gap-6 md:grid-cols-3 md:divide-x md:divide-golive-line">
-        <TotaisBloco titulo="Contratos no Sisloc" fraco="referência" valor={fmtNum(sisloc.total)}>
-          <p>{fmtNum(sisloc.total - sisloc.encerrados)} abertos · {fmtNum(sisloc.encerrados)} encerrados em {GO_LIVE.rotulo}</p>
-        </TotaisBloco>
-        <TotaisBloco titulo="Projetos no TOTVS" fraco="efetivados e faturados" valor={fmtNum(totvs.faturados)}>
-          {legado && <p>{fmtNum(totvs.faturadosLegado)} com número de contrato legado (Cont.Legado)</p>}
-          {legado && <p className={`${chip} bg-golive-direct/15 text-golive-direct`}>{fmtNum(totvs.faturadosNovos)} novos, feitos direto no TOTVS</p>}
-        </TotaisBloco>
-        {legado && (
-          <TotaisBloco titulo="Contratos legados" fraco="efetivados e faturados" valor={fmtNum(totvs.faturadosLegado)} cor="text-golive-ok"
-            lado={<AnelCobertura parte={sisloc.noTotvs} total={sisloc.total} dica="Contratos do Sisloc que têm contrato no TOTVS" />}>
-            <p>{pct(totvs.faturadosLegado, totvs.faturados)} dos {fmtNum(totvs.faturados)} projetos efetivados e faturados do TOTVS</p>
-            {faltam > 0 && <p className={`${chip} bg-golive-warn/15 text-golive-warn`}>faltam {fmtNum(faltam)} contratos do Sisloc no TOTVS</p>}
-          </TotaisBloco>
-        )}
+        {painel.cards.map((b) => <TotaisBloco key={b.id} titulo={b.label} fraco={b.fraco} valor={b.valor} cor={b.tom?.texto || b.cor} lado={b.lado}>{b.linhas}</TotaisBloco>)}
       </div>
       <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto} className="mt-4 inline-flex items-center gap-1 text-xs text-golive-muted hover:text-golive-ink">
         {aberto ? "Ocultar detalhes" : "Ver detalhes"} <ChevronDown className={`h-3.5 w-3.5 transition-transform ${aberto ? "rotate-180" : ""}`} />

@@ -1,5 +1,7 @@
 import { fmtNum } from "@/lib/erpFormat";
 import { brl } from "@/lib/goLive/formato";
+import useCards from "@/lib/goLive/useCards";
+import CardsMenu from "./CardsMenu";
 import GoLiveKpiCard from "./GoLiveKpiCard";
 
 const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
@@ -39,9 +41,13 @@ export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroSta
       extras: semContrato.length ? [`Cont.Legado compatível com o Sisloc: ${brl(fatMigrados - soma(semContrato, "fatValor"))} · ${fmtNum(migrados.length - semContrato.length)} projetos`, `Cont.Legado que não é de nenhum contrato do Sisloc: ${brl(soma(semContrato, "fatValor"))} · ${fmtNum(semContrato.length)} projetos`] : [], color: "text-green-400" },
     { id: "sem_legado", lista: "sem_legado", label: "Faturado de projetos sem Cont.Legado", value: brl(fatNovos), sub: `${pct(fatNovos, faturado)} do faturado · ${fmtNum(novos.length)} projetos efetivados e faturados, feitos direto no TOTVS`, extras: [], color: "text-sky-400" },
   ];
+  const painel = useCards("indicadores", items);
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} grande ativo={selecionado === i.lista} voltar="É a lista aberta abaixo" onClick={() => onSelecionar(i.lista)} />)}
+    <div>
+      <CardsMenu {...painel} className="mb-2 flex justify-end" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} grande ativo={selecionado === i.lista} voltar="É a lista aberta abaixo" onClick={() => onSelecionar(i.lista)} />)}
+      </div>
     </div>
   );
 }

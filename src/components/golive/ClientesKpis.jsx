@@ -1,6 +1,8 @@
 import { fmtNum } from "@/lib/erpFormat";
 import { recorteClientes } from "@/lib/goLive/clientes";
 import { brl } from "@/lib/goLive/formato";
+import useCards from "@/lib/goLive/useCards";
+import CardsMenu from "./CardsMenu";
 import GoLiveKpiCard from "./GoLiveKpiCard";
 
 const soma = (lista, campo) => lista.reduce((t, c) => t + c[campo], 0);
@@ -24,9 +26,13 @@ export default function ClientesKpis({ clientes, selecionado, onSelecionar }) {
     { id: "igual", label: "Mesmo valor", value: `${fmtNum(igual.length)} clientes`, sub: `${brl(soma(igual, "valorSisloc"))} por período`, extras: [], color: "text-green-400" },
     { id: "maior", label: "Valor maior", value: `${fmtNum(maior.length)} clientes`, sub: dePara(maior), extras: [comNovo ? `Com contrato novo feito direto no TOTVS: ${fmtNum(comNovo)} clientes` : null], color: "text-green-400" },
   ];
+  const painel = useCards("clientes", items);
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} voltar="Voltar aos clientes que podem ter parado ou reduzido" onClick={() => onSelecionar(i.id)} />)}
+    <div>
+      <CardsMenu {...painel} className="mb-2 flex justify-end" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} voltar="Voltar aos clientes que podem ter parado ou reduzido" onClick={() => onSelecionar(i.id)} />)}
+      </div>
     </div>
   );
 }

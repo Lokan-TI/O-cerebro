@@ -1,0 +1,64 @@
+{
+  "name": "GoLivePainelCards",
+  "type": "object",
+  "properties": {
+    "grupo": {
+      "type": "string",
+      "description": "Grupo de cards do painel do go-live (topo, indicadores, cadastro, valores, emails, clientes)"
+    },
+    "cards": {
+      "type": "array",
+      "description": "Personaliza\u00e7\u00e3o visual dos cards do grupo, na ordem em que aparecem. Os valores n\u00e3o ficam aqui: v\u00eam das planilhas enviadas.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string",
+            "description": "T\u00edtulo escolhido; em branco vale o original"
+          },
+          "cor": {
+            "type": "string",
+            "description": "Cor escolhida para o n\u00famero; em branco vale a original"
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "grupo"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

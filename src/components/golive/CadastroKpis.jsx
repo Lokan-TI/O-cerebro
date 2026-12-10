@@ -1,6 +1,8 @@
 import { fmtNum } from "@/lib/erpFormat";
 import { CADASTRO } from "@/lib/goLive/regras";
 import { cartao, numero, rotulo } from "@/lib/goLive/estilo";
+import useCards from "@/lib/goLive/useCards";
+import CardsMenu from "./CardsMenu";
 
 const abertosEncerrados = (lista) => {
   const encerrados = lista.filter((l) => l.encerrada).length;
@@ -18,12 +20,14 @@ const EXTRA = {
 // Todos os contratos do Sisloc, pelo cadastro no TOTVS: os quatro resultados somam o total. Cada contador é
 // também o filtro da lista (o primeiro mostra todos os contratos); a barra mostra a parte dele no total.
 export default function CadastroKpis({ linhas, selecionado, onSelecionar }) {
-  const cards = [{ id: "todos", label: "Contratos do Sisloc", lista: linhas }].concat(CADASTRO.map((c) => ({ ...c, lista: linhas.filter((l) => l.cadastro === c.id) })));
+  const painel = useCards("cadastro", [{ id: "todos", label: "Contratos do Sisloc", lista: linhas }].concat(CADASTRO.map((c) => ({ ...c, lista: linhas.filter((l) => l.cadastro === c.id) }))));
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {cards.map((c) => {
+    <div>
+      <CardsMenu {...painel} className="mb-2 flex justify-end" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {painel.cards.map((c) => {
         const extra = EXTRA[c.id]?.(c.lista);
-        const [cor, fundo] = TOM[c.id] || ["text-golive-ink", "bg-golive-faint"];
+        const [cor, fundo] = c.tom ? [c.tom.texto, c.tom.fundo] : TOM[c.id] || ["text-golive-ink", "bg-golive-faint"];
         const parte = linhas.length ? (100 * c.lista.length) / linhas.length : 0;
         const ativo = selecionado === c.id;
         return (
@@ -40,6 +44,7 @@ export default function CadastroKpis({ linhas, selecionado, onSelecionar }) {
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
