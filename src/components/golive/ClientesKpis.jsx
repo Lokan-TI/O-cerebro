@@ -25,7 +25,7 @@ export default function ClientesKpis({ clientes, selecionado, onSelecionar }) {
     { id: "maior", label: "Valor maior", value: `${fmtNum(maior.length)} clientes`, sub: dePara(maior), extras: [comNovo ? `Com contrato novo feito direto no TOTVS: ${fmtNum(comNovo)} clientes` : null], color: "text-green-400" },
   ];
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {items.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} voltar="Voltar aos clientes que podem ter parado ou reduzido" onClick={() => onSelecionar(i.id)} />)}
     </div>
   );

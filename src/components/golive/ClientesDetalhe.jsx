@@ -10,9 +10,9 @@ const item = "text-xs border-b border-gray-800/70 py-1.5 flex flex-wrap gap-x-4 
 // Os contratos do cliente nos dois sistemas, lado a lado: as fichas do Sisloc e os projetos do TOTVS.
 export default function ClientesDetalhe({ cliente }) {
   return (
-    <div className="grid lg:grid-cols-2 gap-4 p-4 bg-gray-950/60">
+    <div className="grid lg:grid-cols-2 gap-6 p-6 bg-golive-raised">
       <div>
-        <p className="text-xs text-purple-400 uppercase mb-2">Contratos no Sisloc</p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-golive-faint">Contratos no Sisloc</p>
         {cliente.nomes.length > 1 && <p className="text-xs text-gray-500 mb-1">Nomes neste documento: {cliente.nomes.join(" · ")}</p>}
         {cliente.linhas.map((l) => {
           const f = l.fichas[0];
@@ -28,7 +28,7 @@ export default function ClientesDetalhe({ cliente }) {
         })}
       </div>
       <div>
-        <p className="text-xs text-purple-400 uppercase mb-2">Contratos no TOTVS</p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-golive-faint">Contratos no TOTVS</p>
         {cliente.projetos.length === 0 && <p className="text-xs text-gray-500">Nenhum projeto com o documento deste cliente nem com o número dos contratos dele no Cont.Legado.</p>}
         {cliente.projetos.map((p) => {
           const doc = documento(p);

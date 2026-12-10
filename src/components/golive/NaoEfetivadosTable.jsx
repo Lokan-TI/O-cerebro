@@ -7,7 +7,7 @@ const LIMITE = 400;
 // Os contratos do TOTVS que não viraram efetivos (em digitação ou perdidos), do maior Val. Projeto ao menor.
 export default function NaoEfetivadosTable({ projetos }) {
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+    <div className="golive-grade">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-gray-500 text-xs">

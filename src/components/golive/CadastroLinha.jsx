@@ -14,7 +14,7 @@ const CELULA = {
   ficha: (l) => <span className="text-gray-200 whitespace-nowrap">{l.fichas[0].numero}</span>,
   resultado: (l) => (
     <span className={`block min-w-[220px] ${RESULTADO[l.cadastro].cor}`}>
-      {RESULTADO[l.cadastro].label}
+      <span className="golive-ponto" />{RESULTADO[l.cadastro].label}
       {l.parcial && <span className={marca}>(parte dos itens sem data)</span>}
       {l.projetos.some((p) => p.outraFilial) && <span className={marca}>(outra filial)</span>}
       {l.clienteDiferente && <span className={marca}>(cliente diferente)</span>}

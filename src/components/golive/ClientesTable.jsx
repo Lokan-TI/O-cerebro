@@ -14,7 +14,7 @@ const cor = (dif) => (dif < -0.009 ? "text-red-400" : dif > 0.009 ? "text-green-
 export default function ClientesTable({ clientes }) {
   const [aberto, setAberto] = useState(null);
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+    <div className="golive-grade">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-gray-500 text-xs">
@@ -55,7 +55,7 @@ export default function ClientesTable({ clientes }) {
                 </td>
                 <td className="text-right text-gray-200">{c.efetivados ? brl(c.valorTotvs) : "—"}</td>
                 <td className={`text-right font-semibold ${cor(c.dif)}`}>{brl(c.dif)}</td>
-                <td className={CLASSE[c.classe].cor}>{CLASSE[c.classe].label}</td>
+                <td className={CLASSE[c.classe].cor}><span className="golive-ponto" />{CLASSE[c.classe].label}</td>
               </tr>
               {aberto === c.key && <tr><td colSpan={9} className="!p-0"><ClientesDetalhe cliente={c} /></td></tr>}
             </Fragment>

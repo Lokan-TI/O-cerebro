@@ -33,8 +33,8 @@ export default function GoLiveKpis({ linhas, filiais, selecionado, onSelecionar 
     { id: "direto", label: "Feito direto no TOTVS", value: `${fmtNum(total(filiais, "novos"))} projetos`, sub: `${brl(total(filiais, "novosValor"))} · fora da comparação`, extras: [semFicha.length ? `Cont.Legado sem ficha de locação: ${fmtNum(semFicha.length)} projetos` : null], color: "text-sky-400" },
   ];
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} onClick={() => onSelecionar(i.id)} />)}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
     </div>
   );
 }

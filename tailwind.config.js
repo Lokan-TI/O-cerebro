@@ -29,6 +29,20 @@ module.exports = {
           accent: 'hsl(var(--sheet-accent))',
           soft: 'hsl(var(--sheet-soft))'
         },
+        golive: {
+          bg: 'hsl(var(--golive-bg) / <alpha-value>)',
+          surface: 'hsl(var(--golive-surface) / <alpha-value>)',
+          raised: 'hsl(var(--golive-raised) / <alpha-value>)',
+          line: 'hsl(var(--golive-line) / <alpha-value>)',
+          ink: 'hsl(var(--golive-ink) / <alpha-value>)',
+          muted: 'hsl(var(--golive-muted) / <alpha-value>)',
+          faint: 'hsl(var(--golive-faint) / <alpha-value>)',
+          accent: 'hsl(var(--golive-accent) / <alpha-value>)',
+          problem: 'hsl(var(--golive-problem) / <alpha-value>)',
+          warn: 'hsl(var(--golive-warn) / <alpha-value>)',
+          ok: 'hsl(var(--golive-ok) / <alpha-value>)',
+          direct: 'hsl(var(--golive-direct) / <alpha-value>)'
+        },
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {
@@ -79,6 +93,9 @@ module.exports = {
   				border: 'hsl(var(--sidebar-border))',
   				ring: 'hsl(var(--sidebar-ring))'
   			}
+  		},
+  		fontFamily: {
+  			display: 'var(--font-display)'
   		},
   		keyframes: {
   			'accordion-down': {

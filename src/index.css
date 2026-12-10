@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -159,5 +161,58 @@
     --sheet-line: 216 12% 80%;
     --sheet-accent: 147 55% 29%;
     --sheet-soft: 147 44% 91%;
+    /* Painel do go-live: superfícies, texto, acento e as cores de status (problema, atenção, ok, feito direto). */
+    --golive-bg: 220 29% 6%;
+    --golive-surface: 222 27% 10%;
+    --golive-raised: 222 26% 13%;
+    --golive-line: 220 23% 18%;
+    --golive-ink: 222 25% 92%;
+    --golive-muted: 223 14% 60%;
+    --golive-faint: 221 13% 43%;
+    --golive-accent: 258 90% 66%;
+    --golive-problem: 355 86% 70%;
+    --golive-warn: 39 77% 60%;
+    --golive-ok: 152 57% 52%;
+    --golive-direct: 197 79% 56%;
+    --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+/* Painel do go-live: as listas rolam dentro do próprio quadro, com o cabeçalho fixo, no visual do painel. */
+@layer components {
+  .golive-grade {
+    @apply rounded-2xl border border-golive-line bg-golive-surface overflow-auto;
+    max-height: max(20rem, calc(100vh - 15rem));
+  }
+
+  .golive-ponto {
+    @apply mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle;
+  }
+
+  .golive table thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .golive table thead th {
+    position: static;
+    background-color: hsl(var(--golive-surface));
+    backdrop-filter: none;
+    color: hsl(var(--golive-faint));
+    border-bottom-color: hsl(var(--golive-line));
+  }
+
+  .golive table tbody td {
+    font-size: 0.8125rem;
+    border-bottom-color: hsl(var(--golive-line) / 0.7);
+  }
+
+  .golive table tbody tr:nth-child(even) {
+    background-color: transparent;
+  }
+
+  .golive table tbody tr:hover {
+    background-color: hsl(var(--golive-raised));
   }
 }

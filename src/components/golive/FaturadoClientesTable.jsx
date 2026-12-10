@@ -8,7 +8,7 @@ const fraco = "text-gray-500 text-xs ml-1";
 // TOTVS, migrados e feitos direto.
 export default function FaturadoClientesTable({ clientes }) {
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+    <div className="golive-grade">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-gray-500 text-xs">
@@ -31,7 +31,7 @@ export default function FaturadoClientesTable({ clientes }) {
                 <td className="text-gray-300 whitespace-nowrap" title={c.docs.map(fmtDoc).join(" | ")}>
                   {c.docs.length ? fmtDoc(c.docs[0]) : c.raiz || "—"}{c.docs.length > 1 && <span className={fraco}>(+{c.docs.length - 1})</span>}
                 </td>
-                <td className={c.legado ? "text-purple-300" : "text-sky-400"}>{c.legado ? "Legado" : "Novo"}</td>
+                <td className={c.legado ? "text-golive-ink" : "text-golive-direct"}>{c.legado ? "Legado" : "Novo"}</td>
                 <td className="text-gray-400 whitespace-nowrap">{c.filiais.join(", ")}</td>
                 <td className="text-gray-300 whitespace-nowrap" title={c.projetos.map((p) => `${p.filial} ${p.numero}: ${brl(p.fatValor)}`).join(" | ")}>
                   {fmtNum(c.projetos.length)}

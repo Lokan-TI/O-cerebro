@@ -5,8 +5,8 @@ import GoLiveKpiCard from "./GoLiveKpiCard";
 const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
 const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace(".", ",")}%` : "—");
 
-// Indicadores do TOTVS no período. Cada card é também o filtro da lista da aba Indicadores TOTVS: os dois primeiros
-// abrem os contratos não efetivados e os outros dois, o faturado por cliente (todos ou só os clientes legado).
+// Indicadores do TOTVS no período. Cada card é também o filtro da lista abaixo dele: os dois primeiros abrem os
+// contratos não efetivados e os outros dois, o faturado por cliente (todos ou só os clientes legado).
 export default function IndicadoresKpis({ naoEfetivados, clientes, selecionado, onSelecionar }) {
   const perdidos = naoEfetivados.filter((p) => p.status === "Perdido");
   const digitacao = naoEfetivados.filter((p) => p.status !== "Perdido");
@@ -27,8 +27,8 @@ export default function IndicadoresKpis({ naoEfetivados, clientes, selecionado, 
       extras: legado.length ? [`Em contratos migrados (Cont.Legado): ${brl(soma(legado, "migrado"))}`, `Em contratos novos, feitos direto no TOTVS: ${brl(soma(legado, "direto"))}`] : [], color: "text-green-400" },
   ];
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.lista} voltar="É a lista aberta na aba Indicadores TOTVS" onClick={() => onSelecionar(i.lista)} />)}
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {items.map((i) => <GoLiveKpiCard key={i.id} item={i} grande ativo={selecionado === i.lista} voltar="É a lista aberta abaixo" onClick={() => onSelecionar(i.lista)} />)}
     </div>
   );
 }

@@ -25,25 +25,25 @@ export default function PlanilhaUpload({ titulo, registro, resumo, queryKey, env
   };
 
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-wrap items-center gap-4">
-      <div className="flex-1 min-w-[260px]">
-        <p className="text-xs text-gray-500 uppercase mb-1">{titulo}</p>
+    <div className="flex flex-col gap-3 rounded-2xl border border-golive-line bg-golive-surface p-5">
+      <div className="min-w-0">
+        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-golive-faint">{titulo}</p>
         {registro ? (
           <>
-            <p className="text-sm text-white font-medium break-all">{registro.file_name || "Planilha"}</p>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Enviada em {new Date(registro.created_date).toLocaleString("pt-BR")}{registro.enviado_por ? ` por ${registro.enviado_por}` : ""} · {resumo}
-            </p>
+            <p className="break-all text-sm font-semibold text-golive-ink">{registro.file_name || "Planilha"}</p>
+            <p className="mt-1 text-xs text-golive-muted">Enviada em {new Date(registro.created_date).toLocaleString("pt-BR")}{registro.enviado_por ? ` por ${registro.enviado_por}` : ""}</p>
+            <p className="mt-1 text-xs text-golive-muted">{resumo}</p>
           </>
         ) : (
-          <p className="text-sm text-gray-400">Nenhuma planilha enviada ainda.</p>
+          <p className="text-sm text-golive-muted">Nenhuma planilha enviada ainda.</p>
         )}
-        {erro && <p className="text-xs text-red-400 mt-1">{erro}</p>}
+        {erro && <p className="mt-2 w-fit rounded-md bg-golive-problem/15 px-2 py-1 text-xs text-golive-problem">{erro}</p>}
       </div>
       {podeEnviar && (
         <>
           <input ref={input} type="file" accept=".xlsx,.xls" className="hidden" onChange={escolher} />
-          <button onClick={() => input.current?.click()} disabled={busy} className="flex items-center gap-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg">
+          <button onClick={() => input.current?.click()} disabled={busy}
+            className={`flex w-fit items-center gap-2 rounded-lg border border-golive-accent px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${registro ? "text-golive-ink hover:bg-golive-accent/15" : "bg-golive-accent text-golive-ink hover:bg-golive-accent/90"}`}>
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {busy ? "Enviando…" : registro ? "Enviar nova planilha" : "Enviar planilha"}
           </button>
         </>

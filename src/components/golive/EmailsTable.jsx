@@ -15,7 +15,7 @@ const resumo = (lista) => (lista.length ? `${lista[0]}${lista.length > 1 ? ` (+$
 export default function EmailsTable({ clientes }) {
   const [aberto, setAberto] = useState(null);
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+    <div className="golive-grade">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-gray-500 text-xs">
@@ -45,7 +45,7 @@ export default function EmailsTable({ clientes }) {
                   <td className={`text-gray-200 ${celula}`} title={totvs.join(" | ")}>{resumo(totvs)}</td>
                   <td className={`text-gray-400 ${celula}`} title={sisloc.join(" | ")}>{resumo(sisloc)}</td>
                   <td className={RESULTADO[c.resultado].cor}>
-                    {RESULTADO[c.resultado].label}
+                    <span className="golive-ponto" />{RESULTADO[c.resultado].label}
                     {c.pares.some((p) => p.incompleto) && <span className="text-amber-500/80 text-xs ml-1">(endereço cortado ou inválido)</span>}
                   </td>
                 </tr>

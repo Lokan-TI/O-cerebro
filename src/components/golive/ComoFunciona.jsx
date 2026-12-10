@@ -1,0 +1,14 @@
+import { GO_LIVE } from "@/lib/goLive/regras";
+
+// Explicação do painel, guardada na gaveta "Como funciona".
+export default function ComoFunciona() {
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-golive-muted">
+      <p>Contrato a contrato: cada ficha de locação do Sisloc aberta ou encerrada em {GO_LIVE.rotulo} contra o projeto do TOTVS que traz o número dela no Cont.Legado (importado do Sisloc).</p>
+      <p>São três conferências: o cadastro (se o contrato está no TOTVS, se está efetivado e se já tem data de último faturamento), os valores e o e-mail lançado no TOTVS contra os e-mails do contrato no Sisloc. Projeto sem Cont.Legado é contrato feito direto no TOTVS e não entra na comparação.</p>
+      <p>A aba Clientes reúne os contratos de cada cliente pelo CNPJ e aponta quem pode ter parado ou reduzido depois da migração.</p>
+      <p>Os indicadores do TOTVS, na primeira aba, olham só o TOTVS, com filtro de período: os contratos que não viraram efetivos, o valor deles e o faturado, no total e dos clientes legado; as listas deles ficam logo abaixo dos cards.</p>
+      <p>Os contratos do Sisloc vêm da planilha de contratos legados enviada ao painel e os do TOTVS, da extração. Do banco do Sisloc o painel lê só os e-mails dos contratos, ao abrir a aba E-mails. Nada é alterado em nenhum dos sistemas.</p>
+    </div>
+  );
+}

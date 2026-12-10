@@ -18,7 +18,7 @@ export default function VisualizarPlanilha(props) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button type="button" className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-golive-accent/40 bg-golive-accent/15 px-3 py-2 text-sm text-golive-ink transition-colors hover:bg-golive-accent/25">
           <Table2 className="w-4 h-4" /> Visualizar
         </button>
       </DialogTrigger>

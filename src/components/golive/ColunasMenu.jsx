@@ -19,11 +19,11 @@ export default function ColunasMenu({ todas, ids, onChange }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="flex items-center gap-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white">
+        <button type="button" className="inline-flex items-center gap-2 rounded-lg border border-golive-line bg-golive-surface px-3 py-2 text-sm text-golive-ink transition-colors hover:bg-golive-raised">
           <SlidersHorizontal className="w-4 h-4" /> Colunas <span className="text-xs text-gray-400">{ids.length} de {todas.length}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-96 max-h-[70vh] overflow-y-auto bg-gray-900 border-gray-700 text-white">
+      <PopoverContent align="end" className="w-96 max-h-[70vh] overflow-y-auto bg-golive-raised border-golive-line text-golive-ink">
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <button type="button" className={acao} disabled={!faltam.length} onClick={() => onChange([...ids, ...faltam.map((c) => c.id)])}>Mostrar todas</button>
           <button type="button" className={acao} onClick={() => onChange(todas.filter((c) => !c.totvs).map((c) => c.id))}>Só as do painel</button>

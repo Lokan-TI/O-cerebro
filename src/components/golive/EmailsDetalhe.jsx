@@ -11,7 +11,7 @@ const CAMPOS = [
 // Os contratos do cliente: o e-mail do projeto no TOTVS ao lado dos e-mails da ficha e do cadastro no Sisloc.
 export default function EmailsDetalhe({ cliente }) {
   return (
-    <div className="p-4 bg-gray-950/60 space-y-3">
+    <div className="space-y-3 bg-golive-raised p-6">
       {cliente.pares.map((p) => (
         <div key={p.key} className="text-xs border-b border-gray-800/70 pb-3 space-y-2">
           <p className="flex flex-wrap gap-x-4 gap-y-0.5">

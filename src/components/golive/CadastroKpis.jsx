@@ -1,11 +1,12 @@
 import { fmtNum } from "@/lib/erpFormat";
 import { CADASTRO } from "@/lib/goLive/regras";
+import { cartao, numero, rotulo } from "@/lib/goLive/estilo";
 
 const abertosEncerrados = (lista) => {
   const encerrados = lista.filter((l) => l.encerrada).length;
   return `${fmtNum(lista.length - encerrados)} abertos · ${fmtNum(encerrados)} encerrados em novembro`;
 };
-const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace(".", ",")}%` : "");
+const TOM = { nao_cadastrado: ["text-golive-problem", "bg-golive-problem"], nao_efetivado: ["text-golive-problem", "bg-golive-problem"], sem_faturamento: ["text-golive-warn", "bg-golive-warn"], faturado: ["text-golive-ok", "bg-golive-ok"] };
 
 // Leitura à parte dentro de um resultado.
 const EXTRA = {
@@ -14,24 +15,29 @@ const EXTRA = {
   faturado: (x) => { const n = x.filter((l) => l.parcial).length; return n ? `Parte dos itens sem data: ${fmtNum(n)} contratos` : null; },
 };
 
-// Todos os contratos do Sisloc, pelo cadastro no TOTVS: os quatro resultados somam o total.
-export default function CadastroKpis({ linhas }) {
-  const cards = [{ id: "total", label: "Contratos do Sisloc", cor: "text-white", lista: linhas }]
-    .concat(CADASTRO.map((c) => ({ ...c, lista: linhas.filter((l) => l.cadastro === c.id) })));
+// Todos os contratos do Sisloc, pelo cadastro no TOTVS: os quatro resultados somam o total. Cada contador é
+// também o filtro da lista (o primeiro mostra todos os contratos); a barra mostra a parte dele no total.
+export default function CadastroKpis({ linhas, selecionado, onSelecionar }) {
+  const cards = [{ id: "todos", label: "Contratos do Sisloc", lista: linhas }].concat(CADASTRO.map((c) => ({ ...c, lista: linhas.filter((l) => l.cadastro === c.id) })));
   return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
       {cards.map((c) => {
         const extra = EXTRA[c.id]?.(c.lista);
+        const [cor, fundo] = TOM[c.id] || ["text-golive-ink", "bg-golive-faint"];
+        const parte = linhas.length ? (100 * c.lista.length) / linhas.length : 0;
+        const ativo = selecionado === c.id;
         return (
-          <div key={c.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
-            <div className="text-xs text-gray-500 uppercase mb-1">{c.label}</div>
-            <div className={`text-xl font-bold ${c.cor}`}>
+          <button key={c.id} type="button" onClick={() => onSelecionar(c.id)} aria-pressed={ativo} title={ativo ? "Voltar aos contratos com pendência" : "Ver na lista abaixo"}
+            className={`flex flex-col p-5 text-left transition-colors ${cartao} ${ativo ? "!border-golive-accent !bg-golive-raised" : "hover:bg-golive-raised"}`}>
+            <span className={rotulo}>{c.label}</span>
+            <span className={`mt-2 text-3xl ${numero} ${cor}`}>
               {fmtNum(c.lista.length)}
-              {c.id !== "total" && <span className="text-xs text-gray-500 font-normal ml-2">{pct(c.lista.length, linhas.length)}</span>}
-            </div>
-            <div className="text-xs text-gray-600 mt-1">{abertosEncerrados(c.lista)}</div>
-            {extra && <div className="text-xs text-amber-500/80 mt-1">{extra}</div>}
-          </div>
+              {c.id !== "todos" && <span className="ml-2 rounded-md bg-golive-raised px-1.5 py-0.5 align-middle font-sans text-xs font-normal text-golive-muted">{parte.toFixed(1).replace(".", ",")}%</span>}
+            </span>
+            <span className="mt-3 h-1 w-full overflow-hidden rounded-full bg-golive-line"><span className={`block h-full rounded-full ${fundo}`} style={{ width: `${parte}%` }} /></span>
+            <span className="mt-2 text-xs text-golive-muted">{abertosEncerrados(c.lista)}</span>
+            {extra && <span className="mt-2 w-fit rounded-md bg-golive-warn/15 px-2 py-1 text-xs text-golive-warn">{extra}</span>}
+          </button>
         );
       })}
     </div>

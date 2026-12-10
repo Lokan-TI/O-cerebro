@@ -13,7 +13,7 @@ const LIMITE = 400;
 export default function ConciliacaoTable({ linhas, direto }) {
   const [aberta, setAberta] = useState(null);
   return (
-    <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-x-auto">
+    <div className="golive-grade">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-gray-500 text-xs">
@@ -45,7 +45,7 @@ export default function ConciliacaoTable({ linhas, direto }) {
                   <td className="text-right text-gray-200">{direto ? brl(l.projetos[0].valor) : l.projetos.length ? brl(l.comparado) : "—"}</td>
                   <td className={`text-right font-semibold ${l.dif < -0.009 ? "text-red-400" : l.dif > 0.009 ? "text-amber-400" : "text-gray-500"}`}>{direto ? "—" : brl(l.dif)}</td>
                   <td className={SIT[l.situacao].cor}>
-                    {SIT[l.situacao].label}
+                    <span className="golive-ponto" />{SIT[l.situacao].label}
                     {l.itensConferem && <span className="text-green-400/80 text-xs ml-1">(itens conferem)</span>}
                     {l.naoFaturado > 0 && <span className="text-amber-500/80 text-xs ml-1">(sem faturamento{l.vencido ? ", vencido" : ""})</span>}
                     {l.clienteDiferente && <span className="text-amber-500/80 text-xs ml-1">(cliente diferente)</span>}
