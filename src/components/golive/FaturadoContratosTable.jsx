@@ -5,8 +5,8 @@ import { br, brl } from "@/lib/goLive/formato";
 const LIMITE = 400;
 const TOM = { Efetivado: "text-golive-muted", Perdido: "text-golive-problem" };
 
-// Uma linha por contrato do TOTVS com item faturado no período, do maior faturado ao menor: os efetivados (os
-// ativos gerando receita) ou os que hoje têm outro status, conforme o recorte aberto.
+// Uma linha por contrato do TOTVS com item faturado no período, do maior faturado ao menor: os efetivados com
+// faturamento, todos ou só os que a extração traz com outro status, conforme o recorte aberto.
 export default function FaturadoContratosTable({ projetos }) {
   return (
     <div className="golive-grade">
