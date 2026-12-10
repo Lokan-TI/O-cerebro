@@ -1,9 +1,11 @@
 // Totais do topo do painel, pelo lado do TOTVS, com o Sisloc como referência. Todo projeto da extração é um
 // contrato do TOTVS e cai em um de três grupos: migrado (o Cont.Legado é o número de um contrato do Sisloc), com
 // Cont.Legado sem contrato no Sisloc, ou feito direto no TOTVS (sem Cont.Legado). A filial do contrato do TOTVS é
-// a do próprio projeto; a do contrato do Sisloc, a da ficha. O card do TOTVS mostra só os efetivados: no total,
-// entre os migrados e entre os feitos direto.
+// a do próprio projeto; a do contrato do Sisloc, a da ficha. O card do TOTVS conta só os projetos efetivados e
+// faturados (status Efetivado e pelo menos um item com data em Ult. Faturam): no total, entre os migrados, entre
+// os de Cont.Legado sem contrato no Sisloc e entre os feitos direto.
 const efetivados = (projetos) => projetos.filter((p) => p.status === "Efetivado").length;
+const faturados = (projetos) => projetos.filter((p) => p.status === "Efetivado" && p.faturados > 0).length;
 
 export function resumoTotvs({ linhas, diretos }, filial) {
   const daFilial = (x) => !filial || x.filial === filial;
@@ -15,7 +17,7 @@ export function resumoTotvs({ linhas, diretos }, filial) {
   const totvs = [...migrados, ...semContrato, ...feitosDireto];
   return {
     sisloc: { total: sisloc.length, encerrados: sisloc.filter((l) => l.encerrada).length, noTotvs: sisloc.filter((l) => l.projetos.length).length },
-    totvs: { total: totvs.length, efetivados: efetivados(totvs), diretosEfetivados: efetivados(feitosDireto) },
+    totvs: { total: totvs.length, faturados: faturados(totvs), faturadosLegado: faturados(migrados), faturadosSemContrato: faturados(semContrato), faturadosNovos: faturados(feitosDireto) },
     migrados: { total: migrados.length, efetivados: efetivados(migrados) },
   };
 }
