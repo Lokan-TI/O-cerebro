@@ -7,7 +7,7 @@ import GoLiveKpiCard from "./GoLiveKpiCard";
 const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
 const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace(".", ",")}%` : "—");
 
-// Indicadores do TOTVS no período. Cada card é também o filtro da lista abaixo dele: os dois primeiros abrem os
+// Indicadores do TOTVS no período. Cada card é também o filtro da lista abaixo dele: na ordem original, os dois primeiros abrem os
 // contratos não efetivados; o terceiro, os efetivados com faturamento (os contratos ativos gerando receita); o
 // quarto, os efetivados ainda não faturados; o quinto, o faturado dos efetivados com faturamento, por cliente; e
 // os dois últimos dividem esse faturado pelo Cont.Legado do projeto (com o número, vindo do Sisloc, ou sem ele,
@@ -43,11 +43,9 @@ export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroSta
   ];
   const painel = useCards("indicadores", items);
   return (
-    <div>
-      <CardsMenu {...painel} className="mb-2 flex justify-end" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-        {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} grande ativo={selecionado === i.lista} voltar="É a lista aberta abaixo" onClick={() => onSelecionar(i.lista)} />)}
-      </div>
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+      <CardsMenu {...painel} className="col-span-full flex justify-end" />
+      {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} grande ativo={selecionado === i.lista} voltar="É a lista aberta abaixo" onClick={() => onSelecionar(i.lista)} />)}
     </div>
   );
 }

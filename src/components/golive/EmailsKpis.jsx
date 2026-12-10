@@ -14,9 +14,8 @@ export default function EmailsKpis({ clientes, pares, selecionado, onSelecionar 
   const [todos, ...cards] = painel.cards;
   const dica = (id) => (selecionado === id ? "Voltar aos clientes com divergência" : "Ver na lista abaixo");
   return (
-    <div>
-      <CardsMenu {...painel} className="mb-2 flex justify-end" />
-      <div className="grid gap-4 xl:grid-cols-4">
+    <div className="grid gap-4 xl:grid-cols-4">
+      <CardsMenu {...painel} className="col-span-full flex justify-end" />
       <button type="button" onClick={() => onSelecionar("todos")} aria-pressed={selecionado === "todos"} title={dica("todos")} className={`justify-center p-6 ${caixa(selecionado === "todos")}`}>
         <span className={rotulo}>{todos.label}</span>
         <span className={`mt-3 text-5xl ${todos.tom?.texto || "text-golive-ink"} ${numero}`}>{fmtNum(clientes.length)}</span>
@@ -30,7 +29,6 @@ export default function EmailsKpis({ clientes, pares, selecionado, onSelecionar 
             <span className="mt-1 text-xs text-golive-muted">{fmtNum(c.projetos)} projetos</span>
           </button>
         ))}
-      </div>
       </div>
     </div>
   );

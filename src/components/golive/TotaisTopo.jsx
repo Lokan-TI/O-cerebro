@@ -4,9 +4,9 @@ import { fmtNum } from "@/lib/erpFormat";
 import { GO_LIVE } from "@/lib/goLive/regras";
 import { resumoTotvs } from "@/lib/goLive/resumoTotvs";
 import useCards from "@/lib/goLive/useCards";
-import CardsMenu from "./CardsMenu";
 import { rotulo } from "@/lib/goLive/estilo";
 import AnelCobertura from "./AnelCobertura";
+import CardsMenu from "./CardsMenu";
 import TotaisBloco from "./TotaisBloco";
 
 const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace(".", ",")}%` : "—");

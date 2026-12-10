@@ -7,6 +7,7 @@ import { isAdmin } from "@/lib/access";
 import { conciliar } from "@/lib/goLive/conciliar";
 import { indicadores } from "@/lib/goLive/indicadores";
 import { erroMsg } from "@/lib/goLive/formato";
+import { useCardsCarga } from "@/lib/goLive/useCards";
 import useGoLiveDados from "@/lib/goLive/useGoLiveDados";
 import AbasPainel from "@/components/golive/AbasPainel";
 import BarraComando from "@/components/golive/BarraComando";
@@ -44,6 +45,7 @@ export default function GoLiveTotvs() {
   const [lista, setLista] = useState("com_legado");
   const [gaveta, setGaveta] = useState({ aberta: false, aba: "como" });
   const { contratos, extracao, emails } = useGoLiveDados(podeVer, aba === "emails");
+  useCardsCarga(podeVer);
 
   // Os e-mails de cada contrato são lidos do banco do Sisloc e entram na ficha quando a leitura termina.
   const fichas = useMemo(() => (emails.data ? contratos.data.fichas.map((f) => ({ ...f, ...emails.data.get(f.cd_controle) })) : contratos.data?.fichas), [contratos.data, emails.data]);

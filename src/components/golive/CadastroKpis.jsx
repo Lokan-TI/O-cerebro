@@ -18,13 +18,13 @@ const EXTRA = {
 };
 
 // Todos os contratos do Sisloc, pelo cadastro no TOTVS: os quatro resultados somam o total. Cada contador é
-// também o filtro da lista (o primeiro mostra todos os contratos); a barra mostra a parte dele no total.
+// também o filtro da lista (o primeiro, na ordem original, mostra todos os contratos); a barra mostra a parte
+// dele no total.
 export default function CadastroKpis({ linhas, selecionado, onSelecionar }) {
   const painel = useCards("cadastro", [{ id: "todos", label: "Contratos do Sisloc", lista: linhas }].concat(CADASTRO.map((c) => ({ ...c, lista: linhas.filter((l) => l.cadastro === c.id) }))));
   return (
-    <div>
-      <CardsMenu {...painel} className="mb-2 flex justify-end" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <CardsMenu {...painel} className="col-span-full flex justify-end" />
       {painel.cards.map((c) => {
         const extra = EXTRA[c.id]?.(c.lista);
         const [cor, fundo] = c.tom ? [c.tom.texto, c.tom.fundo] : TOM[c.id] || ["text-golive-ink", "bg-golive-faint"];
@@ -44,7 +44,6 @@ export default function CadastroKpis({ linhas, selecionado, onSelecionar }) {
           </button>
         );
       })}
-      </div>
     </div>
   );
 }

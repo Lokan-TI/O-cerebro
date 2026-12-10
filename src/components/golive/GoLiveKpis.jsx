@@ -36,11 +36,9 @@ export default function GoLiveKpis({ linhas, filiais, selecionado, onSelecionar 
   ];
   const painel = useCards("valores", items);
   return (
-    <div>
-      <CardsMenu {...painel} className="mb-2 flex justify-end" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
-      </div>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <CardsMenu {...painel} className="col-span-full flex justify-end" />
+      {painel.cards.map((i) => <GoLiveKpiCard key={i.id} item={i} ativo={selecionado === i.id} dica="Abrir na subaba Contratos" onClick={() => onSelecionar(i.id)} />)}
     </div>
   );
 }

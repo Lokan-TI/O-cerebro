@@ -6,6 +6,9 @@ import { aplicar } from "./cards";
 
 const CHAVE = ["golive-cards"];
 const carregar = async () => { const r = await base44.entities.GoLivePainelCards.list(); return r.items || r; };
+const CONSULTA = { queryKey: CHAVE, queryFn: carregar, staleTime: Infinity };
+// A página pede a personalização junto com as planilhas: quando os cards aparecem, ela já chegou.
+export const useCardsCarga = (enabled) => useQuery({ ...CONSULTA, enabled });
 // As gravações saem uma de cada vez, na ordem dos cliques: a segunda já encontra o registro que a primeira criou.
 let fila = Promise.resolve();
 
@@ -15,7 +18,7 @@ let fila = Promise.resolve();
 export default function useCards(grupo, itens) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: CHAVE, queryFn: carregar, staleTime: Infinity });
+  const { data } = useQuery(CONSULTA);
   const cards = aplicar(itens, data?.find((r) => r.grupo === grupo)?.cards || []);
   const salvar = (novos) => {
     qc.setQueryData(CHAVE, (l) => (l.some((r) => r.grupo === grupo) ? l.map((r) => (r.grupo === grupo ? { ...r, cards: novos } : r)) : [...l, { grupo, cards: novos }]));
@@ -25,7 +28,8 @@ export default function useCards(grupo, itens) {
       const criado = await base44.entities.GoLivePainelCards.create({ grupo, cards: novos });
       qc.setQueryData(CHAVE, (l) => l.map((r) => (r.grupo === grupo ? { ...r, id: criado.id } : r)));
     });
-    fila = gravacao.catch(() => {});
+    // A gravação que falha desfaz a mudança na tela: a personalização guardada é lida de novo.
+    fila = gravacao.catch(() => qc.invalidateQueries({ queryKey: CHAVE }));
     return gravacao;
   };
   // Só depois de a personalização guardada chegar: antes disso uma mudança gravaria por cima dela.
