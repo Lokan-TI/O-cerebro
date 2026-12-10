@@ -6,25 +6,27 @@ import FaturadoContratosTable from "./FaturadoContratosTable";
 import IndicadoresKpis from "./IndicadoresKpis";
 import IndicadoresNota from "./IndicadoresNota";
 import NaoEfetivadosTable from "./NaoEfetivadosTable";
+import NaoFaturadosTable from "./NaoFaturadosTable";
 import PeriodoFiltro from "./PeriodoFiltro";
 import Segmento from "./Segmento";
 
 // O período que está valendo, dito junto da lista.
 const noPeriodo = ({ de, ate }) => (de && ate ? ` · de ${br(de)} a ${br(ate)}` : de ? ` · a partir de ${br(de)}` : ate ? ` · até ${br(ate)}` : "");
 // A subaba de cada lista e a lista que cada subaba abre primeiro.
-const SUBABA = { nao_efetivados: "nao_efetivados", efetivados: "contratos", legado: "clientes", faturado: "clientes" };
-const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", clientes: "legado" };
+const SUBABA = { nao_efetivados: "nao_efetivados", efetivados: "contratos", a_faturar: "a_faturar", legado: "clientes", faturado: "clientes" };
+const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", a_faturar: "a_faturar", clientes: "legado" };
 
-// Indicadores só do TOTVS: o período, os cinco cards e, nas subabas, as listas deles: os contratos que não
-// viraram efetivos, os efetivados com faturamento (só os de status Efetivado com data de último faturamento) e
-// o faturado por cliente (dos clientes legado ou de todos). O card clicado abre a lista dele.
+// Indicadores só do TOTVS: o período, os seis cards e, nas subabas, as listas deles: os contratos que não
+// viraram efetivos, os efetivados com faturamento (só os de status Efetivado com data de último faturamento), os
+// efetivados ainda não faturados e o faturado por cliente (dos clientes legado ou de todos). O card clicado abre a lista dele.
 export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista, onLista, filial, busca }) {
-  const { naoEfetivados, efetivados, clientes } = indicadores;
+  const { naoEfetivados, efetivados, naoFaturados, clientes } = indicadores;
   const legado = clientes.filter((c) => c.legado);
   const subaba = SUBABA[lista];
-  const daLista = { nao_efetivados: naoEfetivados, efetivados, legado, faturado: clientes }[lista];
+  const daLista = { nao_efetivados: naoEfetivados, efetivados, a_faturar: naoFaturados, legado, faturado: clientes }[lista];
   const visiveis = daLista.filter((x) => casaIndicador(x, busca));
-  const subabas = [{ id: "nao_efetivados", label: "Não efetivados", n: fmtNum(naoEfetivados.length) }, { id: "contratos", label: "Efetivados com faturamento", n: fmtNum(efetivados.length) }, { id: "clientes", label: "Faturado por cliente", n: fmtNum(clientes.length) }];
+  const subabas = [{ id: "nao_efetivados", label: "Não efetivados", n: fmtNum(naoEfetivados.length) }, { id: "contratos", label: "Efetivados com faturamento", n: fmtNum(efetivados.length) },
+    { id: "a_faturar", label: "Ainda não faturados", n: fmtNum(naoFaturados.length) }, { id: "clientes", label: "Faturado por cliente", n: fmtNum(clientes.length) }];
   const recortes = {
     clientes: [{ id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }, { id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }],
   };
@@ -40,10 +42,11 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <Segmento opcoes={subabas} valor={subaba} onValor={(id) => { if (id !== subaba) onLista(ABRE[id]); }} />
         {recortes[subaba] && <Segmento opcoes={recortes[subaba]} valor={lista} onValor={onLista} />}
-        <span className="text-xs tabular-nums text-golive-muted">{fmtNum(visiveis.length)} de {fmtNum(daLista.length)} {subaba === "clientes" ? "clientes" : "contratos"}{filial ? ` na filial ${filial}` : ""}{noPeriodo(periodo)}</span>
+        <span className="text-xs tabular-nums text-golive-muted">{fmtNum(visiveis.length)} de {fmtNum(daLista.length)} {subaba === "clientes" ? "clientes" : "contratos"}{filial ? ` na filial ${filial}` : ""}{subaba === "a_faturar" ? " · sem data de último faturamento, em qualquer período" : noPeriodo(periodo)}</span>
       </div>
       {subaba === "nao_efetivados" && <NaoEfetivadosTable projetos={visiveis} />}
       {subaba === "contratos" && <FaturadoContratosTable projetos={visiveis} />}
+      {subaba === "a_faturar" && <NaoFaturadosTable projetos={visiveis} />}
       {subaba === "clientes" && <FaturadoClientesTable clientes={visiveis} />}
     </div>
   );

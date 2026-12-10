@@ -19,6 +19,9 @@ const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >
 //   faturado ao menor: são os contratos ativos gerando receita. semFaturamento conta os outros efetivados da filial.
 // - comOutroStatus: os projetos com item faturado no período e status diferente de Efetivado (em digitação ou
 //   perdidos). Ficam fora dos efetivados; o valor deles entra só no faturado.
+// - naoFaturados: os projetos com status Efetivado ainda não faturados, do maior valor ao menor: os que não têm
+//   data em nenhum item e os que têm item de valor sem data ("pend", pelo Vr.Base). O item sem data com Vr.Base
+//   zerado fica fora: não há valor a faturar por ele. Sem data não há período: a lista não segue o período.
 // Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
 // faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. "dados" vem de conciliar().
 export function indicadores({ linhas, diretos }, filial, periodo) {
@@ -49,7 +52,11 @@ export function indicadores({ linhas, diretos }, filial, periodo) {
   const efetivados = faturados.filter((p) => p.status === "Efetivado");
   const comOutroStatus = faturados.filter((p) => p.status !== "Efetivado");
   const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - efetivados.length;
-  return { naoEfetivados, efetivados, comOutroStatus, semFaturamento, clientes };
+  const naoFaturados = daFilial.filter((p) => p.status === "Efetivado").map((p) => {
+    const pend = p.semData.filter((i) => i.valor);
+    return { ...p, pend, pendValor: soma(pend, (i) => i.valor), pendProx: pend.map((i) => i.prox).filter(Boolean).sort()[0] || "" };
+  }).filter((p) => p.pend.length || !p.faturados).sort((a, b) => b.pendValor - a.pendValor || a.nome.localeCompare(b.nome, "pt-BR"));
+  return { naoEfetivados, efetivados, comOutroStatus, semFaturamento, naoFaturados, clientes };
 }
 
 // Busca das listas dos indicadores (clientes com faturamento e contratos): nome, CNPJ ou CPF (com ou sem
