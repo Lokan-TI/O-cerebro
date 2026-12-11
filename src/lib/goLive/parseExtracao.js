@@ -16,11 +16,11 @@ const PROJETO = /^Nro\.?\s*Projeto/i;
 const chave = (filial, projeto) => `${s(filial).slice(0, 4)}|${s(projeto)}`;
 
 // Lê a planilha de contratos do TOTVS: uma linha por projeto (Filial, Nro.Projeto, Cont.Legado, Status,
-// Cliente e Loja Cliente (o cadastro dele no TOTVS), E-Mail, CNPJ, Val. Projeto) e, na aba de detalhe, os itens de cada projeto com o último e o próximo faturamento
-// ("faturados" = quantos itens trazem data em Ult. Faturam; "faturamento" = esses itens somados por data, pelo
-// Vr.Base, o valor do item que fecha com o Val. Projeto). Cada projeto leva também a data de inclusão e todas as colunas da linha
-// dele, como estão na planilha (bruto), e "colunas" traz os nomes delas na ordem da planilha. "semData" traz os
-// itens sem data em Ult. Faturam (ainda não faturados), cada um com o Vr.Base e o próximo faturamento.
+// Cliente e Loja Cliente (o cadastro dele no TOTVS), E-Mail, CNPJ, Val. Projeto) e, na aba de detalhe, os itens de
+// cada projeto ("lista"): o produto, o equipamento, o Vr.Base (o valor do item, que fecha com o Val. Projeto), o
+// início, o próximo faturamento e o Ult. Faturam, que é o último dia já coberto por cobrança e não a emissão da
+// fatura (as faturas vêm do relatório de faturas emitidas). Cada projeto leva também a data de inclusão e todas as
+// colunas da linha dele, como estão na planilha (bruto), e "colunas" traz os nomes delas na ordem da planilha.
 export function parseExtracao(arrayBuffer) {
   const wb = XLSX.read(arrayBuffer);
   let projetos = [];
@@ -45,24 +45,16 @@ export function parseExtracao(arrayBuffer) {
       tipo: det.col(/^Tipo Serv/i), produto: det.col(/^Produto/i), equip: det.col(/^Equipamento/i), inicio: det.col(/^Dt\.?\s*Inicio/i) };
     for (const r of det.linhas) {
       const k = chave(r[c.filial], r[c.numero]);
-      const t = itens.get(k) || itens.set(k, { itens: 0, faturados: 0, periodo: 0, faturadoAte: "", proxFat: "", faturamento: [], semData: [] }).get(k);
-      const [ult, prox] = [dia(r[c.ult]), dia(r[c.prox])];
+      const t = itens.get(k) || itens.set(k, { itens: 0, periodo: 0, proxFat: "", lista: [] }).get(k);
+      const prox = dia(r[c.prox]);
       t.itens++;
-      if (ult) {
-        t.faturados++;
-        const f = t.faturamento.find((x) => x.dia === ult) || t.faturamento[t.faturamento.push({ dia: ult, itens: 0, valor: 0 }) - 1];
-        f.itens++;
-        f.valor += num(r[c.vr]);
-      } else {
-        t.semData.push({ tipo: s(r[c.tipo]), produto: s(r[c.produto]), equipamento: s(r[c.equip]), qtd: num(r[c.qtd]), valor: num(r[c.vr]), prox, inicio: dia(r[c.inicio]) });
-      }
+      t.lista.push({ tipo: s(r[c.tipo]), produto: s(r[c.produto]), equipamento: s(r[c.equip]), qtd: num(r[c.qtd]), valor: num(r[c.vr]), ult: dia(r[c.ult]), prox, inicio: dia(r[c.inicio]) });
       t.periodo += num(r[c.qtd]) * num(r[c.unit]) * num(r[c.base]);
-      if (ult > t.faturadoAte) t.faturadoAte = ult;
       if (prox && (!t.proxFat || prox < t.proxFat)) t.proxFat = prox;
     }
   }
 
-  projetos = projetos.map((p) => ({ itens: 0, faturados: 0, periodo: 0, faturadoAte: "", proxFat: "", faturamento: [], semData: [], ...p, ...itens.get(chave(p.filial, p.numero)) }));
+  projetos = projetos.map((p) => ({ itens: 0, periodo: 0, proxFat: "", lista: [], ...p, ...itens.get(chave(p.filial, p.numero)) }));
   return {
     projetos, temLegado, colunas,
     resumo: {

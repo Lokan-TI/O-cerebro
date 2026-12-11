@@ -16,7 +16,7 @@ export const COLUNAS_PAINEL = [
   { id: "ficha", label: "Ficha (Sisloc)", texto: (l) => String(l.fichas[0].numero) },
   { id: "situacao_ficha", label: "Situação da ficha", texto: (l) => (l.fichas[0].encerrada ? `Encerrada em ${br(l.fichas[0].encerramento)}` : "Aberta") },
   { id: "projeto", label: "Projeto (TOTVS)", texto: (l) => l.projetos.map((p) => `${p.numero} (${p.status})`).join(", ") },
-  { id: "ult_fat", label: "Último faturamento (TOTVS)", texto: (l) => (l.ultFat ? br(l.ultFat) : "") },
+  { id: "ult_fat", label: "Última fatura emitida (TOTVS)", texto: (l) => (l.ultFat ? br(l.ultFat) : "") },
   { id: "resultado", label: "Resultado", texto: (l) => RESULTADO[l.cadastro] },
 ];
 

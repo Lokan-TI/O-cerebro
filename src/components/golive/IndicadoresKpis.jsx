@@ -1,11 +1,11 @@
 import { fmtNum } from "@/lib/erpFormat";
 import { brl } from "@/lib/goLive/formato";
+import { contarFaturas } from "@/lib/goLive/indicadores";
 import useCards from "@/lib/goLive/useCards";
 import CardsMenu from "./CardsMenu";
 import GoLiveKpiCard from "./GoLiveKpiCard";
 
 const soma = (lista, campo) => lista.reduce((t, x) => t + x[campo], 0);
-const faturas = (lista) => lista.reduce((t, p) => t + p.fatFaturas.length, 0);
 const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace(".", ",")}%` : "—");
 
 // Indicadores do TOTVS no período. Cada card é também o filtro da lista abaixo dele: na ordem original, os dois primeiros abrem os
@@ -15,7 +15,7 @@ const pct = (n, total) => (total ? `${((100 * n) / total).toFixed(1).replace("."
 // TOTVS): somados, dão o faturado; e o último aponta os contratos com fatura emitida sem estar efetivados, para
 // auditar. O faturado vem do relatório de faturas emitidas no TOTVS, pela data de emissão.
 export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroStatus, foraDaExtracao, semFaturamento, naoFaturados, clientes, selecionado, onSelecionar }) {
-  const semNenhum = naoFaturados.filter((p) => !p.faturados).length;
+  const semNenhuma = naoFaturados.filter((p) => !p.faturas.length).length;
   const perdidos = naoEfetivados.filter((p) => p.status === "Perdido");
   const digitacao = naoEfetivados.filter((p) => p.status !== "Perdido");
   const comLegado = naoEfetivados.filter((p) => p.legado).length;
@@ -35,16 +35,17 @@ export default function IndicadoresKpis({ naoEfetivados, efetivados, comOutroSta
       extras: [semValor ? `Com Val. Projeto zerado: ${fmtNum(semValor)} contratos` : null], color: "text-red-400", destaque: true },
     { id: "efetivados", lista: "efetivados", label: "Efetivados com faturamento", value: `${fmtNum(efetivados.length)} contratos`, sub: `Faturado ${brl(soma(efetivados, "fatValor"))} · ${fmtNum(migrados.length)} migrados (Cont.Legado) · ${fmtNum(novos.length)} feitos direto no TOTVS`,
       extras: [semFaturamento ? `Efetivados sem fatura emitida no período: ${fmtNum(semFaturamento)} contratos` : null], color: "text-green-400" },
-    { id: "a_faturar", lista: "a_faturar", label: "Efetivados ainda não faturados", value: brl(soma(naoFaturados, "pendValor")), sub: `${fmtNum(naoFaturados.reduce((t, p) => t + p.pend.length, 0))} itens sem data de último faturamento · ${fmtNum(naoFaturados.length)} contratos`,
-      extras: [semNenhum ? `Sem nenhum item faturado: ${fmtNum(semNenhum)} contratos` : null], color: "text-red-400" },
-    { id: "faturado", lista: "faturado", label: "Faturado", value: brl(faturado), sub: `${fmtNum(faturas(efetivados))} faturas emitidas · ${fmtNum(efetivados.length)} contratos efetivados · ${fmtNum(clientes.length)} clientes`,
+    { id: "a_faturar", lista: "a_faturar", label: "Efetivados ainda não faturados", value: brl(soma(naoFaturados, "pendValor")), sub: `${fmtNum(naoFaturados.reduce((t, p) => t + p.pend.length, 0))} itens sem fatura emitida · ${fmtNum(naoFaturados.length)} contratos`,
+      extras: [semNenhuma ? `Sem nenhuma fatura emitida: ${fmtNum(semNenhuma)} contratos` : null], color: "text-red-400" },
+    { id: "faturado", lista: "faturado", label: "Faturado", value: brl(faturado), sub: `${fmtNum(contarFaturas(efetivados))} faturas emitidas · ${fmtNum(efetivados.length)} contratos efetivados · ${fmtNum(clientes.length)} clientes`,
       extras: [comOutroStatus.length ? `Faturado com status ${status}, fora da conta: ${brl(emOutroStatus)} · ${fmtNum(comOutroStatus.length)} contratos` : null,
         foraDaExtracao.length ? `Faturas de projetos fora da extração, fora da conta: ${brl(semProjeto)} · ${fmtNum(foraDaExtracao.length)} projetos` : null], color: "text-green-400" },
     { id: "com_legado", lista: "com_legado", label: "Faturado de projetos com Cont.Legado", value: brl(fatMigrados), sub: `${pct(fatMigrados, faturado)} do faturado · ${fmtNum(migrados.length)} projetos efetivados e faturados`,
       extras: semContrato.length ? [`Cont.Legado compatível com o Sisloc: ${brl(fatMigrados - soma(semContrato, "fatValor"))} · ${fmtNum(migrados.length - semContrato.length)} projetos`, `Cont.Legado que não é de nenhum contrato do Sisloc: ${brl(soma(semContrato, "fatValor"))} · ${fmtNum(semContrato.length)} projetos`] : [], color: "text-green-400" },
     { id: "sem_legado", lista: "sem_legado", label: "Faturado de projetos sem Cont.Legado", value: brl(fatNovos), sub: `${pct(fatNovos, faturado)} do faturado · ${fmtNum(novos.length)} projetos efetivados e faturados, feitos direto no TOTVS`, extras: [], color: "text-sky-400" },
-    { id: "auditar", lista: "auditar", label: "Em digitação ou perdido, com fatura", value: `${fmtNum(comOutroStatus.length)} contratos`, sub: `${brl(emOutroStatus)} em ${fmtNum(faturas(comOutroStatus))} faturas emitidas · para auditar`,
-      extras: [], color: "text-red-400", destaque: true },
+    { id: "auditar", lista: "auditar", label: "Com fatura, sem estar efetivado", value: `${fmtNum(comOutroStatus.length)} contratos`,
+      sub: comOutroStatus.length ? `Status ${status} · ${brl(emOutroStatus)} em ${fmtNum(contarFaturas(comOutroStatus))} faturas emitidas · para auditar` : "Nenhum contrato não efetivado com fatura no período",
+      extras: [], color: comOutroStatus.length ? "text-red-400" : "text-green-400", destaque: true },
   ];
   const painel = useCards("indicadores", items);
   return (

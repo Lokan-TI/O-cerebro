@@ -6,7 +6,7 @@ import { baixar, data, nomeArquivo, numero, reais, texto } from "./excel";
 // com a contagem "x de y" aberta em duas colunas de número. Cada coluna é [título, registro => célula].
 const FILIAL = ["Filial", (p) => texto(p.filial)];
 const PROJETO = ["Projeto", (p) => texto(p.numero)];
-const LEGADO = ["Cont.Legado", (p) => texto(p.legado || "Feito direto")];
+const LEGADO = ["Cont.Legado", (p) => texto(p.legado || (p.fora ? "" : "Feito direto"))];
 const STATUS = ["Status", (p) => texto(p.status)];
 const CLIENTE = ["Cliente", (p) => texto(p.nome)];
 const DOC = ["CNPJ / CPF", (p) => texto(fmtDoc(documento(p)))];
@@ -18,11 +18,12 @@ const FATURADOS = [FILIAL, PROJETO, LEGADO, STATUS, CLIENTE, DOC, ["Faturas", (p
 const FATURAS = [FILIAL, PROJETO, LEGADO, STATUS, CLIENTE, DOC, ["Fatura", (x) => texto(x.fatura.numero)], ["Pedido", (x) => texto(x.fatura.pedidos.join(", "))], ["Emissão", (x) => data(x.fatura.emissao)],
   ["Vencimento", (x) => data(x.fatura.vencimento)], ["Itens", (x) => numero(x.fatura.itens)], ["Valor da fatura", (x) => reais(x.fatura.valor)]];
 const faturasDe = (projetos) => ({ nome: "Faturas", colunas: FATURAS, linhas: projetos.flatMap((p) => p.fatFaturas.map((fatura) => ({ ...p, fatura }))) });
-const A_FATURAR = [PROJETO, FILIAL, LEGADO, CLIENTE, DOC, ["Situação", (p) => texto(p.faturados ? "Faturado em parte" : "Não faturado")], ["Itens sem faturar", (p) => numero(p.pend.length)], ITENS_PROJETO,
+const A_FATURAR = [PROJETO, FILIAL, LEGADO, CLIENTE, DOC, ["Situação", (p) => texto(p.faturas.length ? "Faturado em parte" : "Não faturado")], ["Itens sem faturar", (p) => numero(p.pend.length)], ITENS_PROJETO,
   ["Próximo faturamento", (p) => data(p.pendProx)], ["A faturar", (p) => reais(p.pendValor)]];
-// Os itens sem data de último faturamento que a tela abre ao clicar no contrato: um por linha, com o contrato dele.
+// Os itens sem fatura emitida que a tela abre ao clicar no contrato: um por linha, com o contrato dele e o dia
+// até onde a extração dá o item como faturado, quando ela traz essa data.
 const ITENS = [PROJETO, FILIAL, CLIENTE, ["Produto", (x) => texto(x.item.produto)], ["Equipamento", (x) => texto(x.item.equipamento)], ["Tipo de serviço", (x) => texto(x.item.tipo)], ["Quantidade", (x) => numero(x.item.qtd)],
-  ["Início", (x) => data(x.item.inicio)], ["Próximo faturamento", (x) => data(x.item.prox)], ["A faturar", (x) => reais(x.item.valor)]];
+  ["Início", (x) => data(x.item.inicio)], ["Próximo faturamento", (x) => data(x.item.prox)], ["Faturado até (extração)", (x) => data(x.item.ult)], ["A faturar", (x) => reais(x.item.valor)]];
 // O cliente sai com todos os nomes e documentos que a tela resume em "(+n)".
 const CLIENTES = [["Cliente", (c) => texto(c.nomes.join(" | ") || c.nome)], ["CNPJ / CPF", (c) => texto(c.docs.length ? c.docs.map(fmtDoc).join(" | ") : c.raiz)], ["Origem", (c) => texto(c.legado ? "Legado" : "Novo")],
   ["Filial", (c) => texto(c.filiais.join(", "))], ["Contratos faturados", (c) => numero(c.projetos.length)], ["Feitos direto no TOTVS", (c) => numero(c.projetos.filter((p) => !p.legado).length)],

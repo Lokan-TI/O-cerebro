@@ -31,19 +31,20 @@ function linha(f, projetos, dataRef) {
     : ef.length ? (igual(comparado, esperado) ? "igual" : comparado < esperado ? "a_menor" : "a_maior")
     : projetos.length ? "nao_efetivado" : "sem_projeto";
   const comparavel = ["igual", "a_menor", "a_maior"].includes(situacao);
-  const nunca = ef.filter((p) => p.itens > 0 && !p.faturadoAte);
+  // Faturado no TOTVS = projeto com fatura no relatório de faturas emitidas (vem de vincularFaturas).
+  const nunca = ef.filter((p) => !p.faturas.length);
   const proxFat = nunca.map((p) => p.proxFat).filter(Boolean).sort()[0] || "";
-  // Cadastro do contrato no TOTVS: sem projeto, só em digitação/perdido ou efetivado. No efetivado, a data de
-  // último faturamento dos itens diz se ele já foi faturado no TOTVS.
-  const faturados = soma(ef, "faturados");
-  const cadastro = !f ? null : !projetos.length ? "nao_cadastrado" : !ef.length ? "nao_efetivado" : faturados ? "faturado" : "sem_faturamento";
+  // Cadastro do contrato no TOTVS: sem projeto, só em digitação/perdido ou efetivado. No efetivado, a fatura
+  // emitida diz se ele já foi faturado no TOTVS.
+  const faturado = nunca.length < ef.length;
+  const cadastro = !f ? null : !projetos.length ? "nao_cadastrado" : !ef.length ? "nao_efetivado" : faturado ? "faturado" : "sem_faturamento";
   return {
     key: f ? `F${f.id}` : `P${projetos[0].filial}|${projetos[0].numero}`, filial: f ? f.filial : projetos[0].filial,
     cod: f ? f.cod : projetos[0].cliente, nome: f ? f.nome : projetos[0].nome, fichas: f ? [f] : [], projetos,
     esperado, comparado, situacao, dif: comparavel ? comparado - esperado : esperado ? -esperado : 0,
     encerrada: !!f?.encerrada, antiga: !!f?.antiga,
-    cadastro, parcial: faturados > 0 && faturados < soma(ef, "itens"),
-    ultFat: (ef.length ? ef : projetos).map((p) => p.faturadoAte).sort().pop() || "",
+    cadastro, parcial: faturado && ef.some((p) => p.semFatura.length),
+    ultFat: (ef.length ? ef : projetos).flatMap((p) => p.faturas.map((x) => x.emissao)).sort().pop() || "",
     itensConferem: ["a_menor", "a_maior"].includes(situacao) && igual(soma(ef, "periodo"), esperado),
     naoFaturado: soma(nunca, "valor"), proxFat, vencido: !!proxFat && proxFat < dataRef,
     clienteDiferente: projetos.some((p) => p.outroCliente),

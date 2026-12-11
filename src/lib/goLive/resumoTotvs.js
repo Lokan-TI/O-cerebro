@@ -2,10 +2,10 @@
 // contrato do TOTVS e cai em um de três grupos: migrado (o Cont.Legado é o número de um contrato do Sisloc), com
 // Cont.Legado sem contrato no Sisloc, ou feito direto no TOTVS (sem Cont.Legado). A filial do contrato do TOTVS é
 // a do próprio projeto; a do contrato do Sisloc, a da ficha. O card do TOTVS conta só os projetos efetivados e
-// faturados (status Efetivado e pelo menos um item com data em Ult. Faturam): no total, entre os que trazem
+// faturados (status Efetivado e pelo menos uma fatura no relatório de faturas emitidas): no total, entre os que trazem
 // Cont.Legado (migrados ou não; à parte, os de Cont.Legado sem contrato no Sisloc) e entre os feitos direto.
 const efetivados = (projetos) => projetos.filter((p) => p.status === "Efetivado").length;
-const faturados = (projetos) => projetos.filter((p) => p.status === "Efetivado" && p.faturados > 0).length;
+const faturados = (projetos) => projetos.filter((p) => p.status === "Efetivado" && p.faturas.length > 0).length;
 
 export function resumoTotvs({ linhas, diretos }, filial) {
   const daFilial = (x) => !filial || x.filial === filial;

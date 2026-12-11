@@ -17,7 +17,7 @@ const PADRAO = "pendente";
 const ORDEM = Object.fromEntries(CADASTRO.map((c, i) => [c.id, i]));
 const OPCOES = [{ id: PADRAO, label: "Com pendência" }, { id: "todos", label: "Todos os contratos" }, ...CADASTRO];
 
-// Conferência de cadastro: todo contrato do Sisloc está no TOTVS, efetivado e com data de último faturamento?
+// Conferência de cadastro: todo contrato do Sisloc está no TOTVS, efetivado e com fatura emitida?
 // O contador clicado e o seletor de resultado são o mesmo filtro da lista.
 export default function CadastroView({ linhas, colunasPlanilha, filial, busca }) {
   const [filtro, setFiltro] = useState(PADRAO);
@@ -47,7 +47,7 @@ export default function CadastroView({ linhas, colunasPlanilha, filial, busca })
         <ColunasMenu todas={todas} ids={ids} onChange={salvarColunas} />
         <VisualizarPlanilha linhas={visiveis} colunas={colunas} total={todas.length} recorte={recorte} />
         <NotaInfo>
-          Contratos do Sisloc = fichas de locação abertas no fim de novembro de 2026 e as encerradas dentro do mês. Cadastrado = existe projeto no TOTVS com o número da ficha no Cont.Legado, na mesma filial (ou, quando não há, com o mesmo número e o mesmo cliente em outra filial). Efetivado = pelo menos um desses projetos com status Efetivado. Data de último faturamento = Ult. Faturam dos itens do projeto efetivado na planilha: sem nenhuma data, o contrato não foi faturado no TOTVS; "parte dos itens sem data" marca o contrato que tem itens com e sem data. Colunas marcadas TOTVS = as da planilha do TOTVS, com os dados dos projetos ligados ao contrato: ficam vazias no contrato sem projeto no TOTVS e, no contrato com mais de um projeto, os valores diferentes aparecem separados por |. Em Colunas, escolha quais aparecem; para mudar uma de lugar, arraste o título dela. Em Filtros por coluna, abra o filtro de cada coluna, logo abaixo do título.
+          Contratos do Sisloc = fichas de locação abertas no fim de novembro de 2026 e as encerradas dentro do mês. Cadastrado = existe projeto no TOTVS com o número da ficha no Cont.Legado, na mesma filial (ou, quando não há, com o mesmo número e o mesmo cliente em outra filial). Efetivado = pelo menos um desses projetos com status Efetivado. Fatura emitida = fatura do relatório de faturas emitidas no TOTVS, ligada ao projeto efetivado pela filial e pelo número do projeto: sem nenhuma, o contrato não foi faturado no TOTVS; "parte dos itens sem fatura" marca o contrato faturado que ainda tem item de valor fora das faturas. O contrato não efetivado que já tem fatura emitida sai marcado "com fatura emitida: auditar". Colunas marcadas TOTVS = as da planilha do TOTVS, com os dados dos projetos ligados ao contrato: ficam vazias no contrato sem projeto no TOTVS e, no contrato com mais de um projeto, os valores diferentes aparecem separados por |. Em Colunas, escolha quais aparecem; para mudar uma de lugar, arraste o título dela. Em Filtros por coluna, abra o filtro de cada coluna, logo abaixo do título.
         </NotaInfo>
       </FiltroContratos>
       <CadastroTable linhas={visiveis} colunas={colunas} filtros={filtros} comFiltros={verFiltros} onFiltro={(id, v) => setFiltros((f) => ({ ...f, [id]: v }))} onMover={mover} />

@@ -23,12 +23,12 @@ export const SITUACOES = [
 export const COM_DIFERENCA = ["sem_projeto", "nao_efetivado", "a_menor", "a_maior"];
 
 // Conferência de cadastro: cada contrato do Sisloc (aberto ou encerrado no mês) está no TOTVS? Está efetivado?
-// Tem data de último faturamento? As quatro respostas somam todos os contratos do Sisloc.
+// Tem fatura emitida no relatório de faturas do TOTVS? As quatro respostas somam todos os contratos do Sisloc.
 export const CADASTRO = [
   { id: "nao_cadastrado", label: "Não cadastrado no TOTVS", cor: "text-golive-problem" },
   { id: "nao_efetivado", label: "Cadastrado, não efetivado", cor: "text-golive-problem" },
-  { id: "sem_faturamento", label: "Efetivado, sem data de último faturamento", cor: "text-golive-warn" },
-  { id: "faturado", label: "Efetivado, com data de último faturamento", cor: "text-golive-ok" },
+  { id: "sem_faturamento", label: "Efetivado, sem fatura emitida", cor: "text-golive-warn" },
+  { id: "faturado", label: "Efetivado, com fatura emitida", cor: "text-golive-ok" },
 ];
 export const CADASTRO_PENDENTE = ["nao_cadastrado", "nao_efetivado", "sem_faturamento"];
 

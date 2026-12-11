@@ -36,7 +36,7 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
   const recortes = {
     contratos: [{ id: "efetivados", label: "Todos", n: fmtNum(efetivados.length) }, { id: "com_legado", label: "Com Cont.Legado", n: fmtNum(comLegado.length) }, { id: "sem_legado", label: "Sem Cont.Legado", n: fmtNum(semLegado.length) }],
     clientes: [{ id: "faturado", label: "Todos os clientes", n: fmtNum(clientes.length) }, { id: "legado", label: "Só clientes legado", n: fmtNum(legado.length) }],
-    auditar: [{ id: "auditar", label: "Em digitação ou perdidos", n: fmtNum(comOutroStatus.length) }, { id: "fora", label: "Projeto fora da extração", n: fmtNum(foraDaExtracao.length) }],
+    auditar: [{ id: "auditar", label: "Sem estar efetivados", n: fmtNum(comOutroStatus.length) }, { id: "fora", label: "Projeto fora da extração", n: fmtNum(foraDaExtracao.length) }],
   };
 
   return (
@@ -50,7 +50,7 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
       <div className="flex flex-wrap items-center gap-3 pt-2">
         <Segmento opcoes={subabas} valor={subaba} onValor={(id) => { if (id !== subaba) onLista(ABRE[id]); }} />
         {recortes[subaba] && <Segmento opcoes={recortes[subaba]} valor={lista} onValor={onLista} />}
-        <span className="text-xs tabular-nums text-golive-muted">{fmtNum(visiveis.length)} de {fmtNum(daLista.length)} {subaba === "clientes" ? "clientes" : "contratos"}{filial ? ` na filial ${filial}` : ""}{subaba === "a_faturar" ? " · sem data de último faturamento, em qualquer período" : noPeriodo(periodo)}</span>
+        <span className="text-xs tabular-nums text-golive-muted">{fmtNum(visiveis.length)} de {fmtNum(daLista.length)} {subaba === "clientes" ? "clientes" : "contratos"}{filial ? ` na filial ${filial}` : ""}{subaba === "a_faturar" ? " · sem fatura emitida, em qualquer período" : noPeriodo(periodo)}</span>
         <button type="button" className={`${botao} ml-auto`} disabled={!visiveis.length} onClick={() => exportarIndicador(lista, visiveis, filial)}
           title="Baixa em Excel todas as linhas desta lista, na filial, no período e na busca que estão valendo">
           <FileSpreadsheet className="h-4 w-4" /> Exportar Excel

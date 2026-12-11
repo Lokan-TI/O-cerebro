@@ -10,6 +10,8 @@ const porValor = (a, b) => b.fatValor - a.fatValor || a.nome.localeCompare(b.nom
 const chave = (p) => raiz(p) || (p.nome ? `N:${p.nome}` : `P:${p.filial}|${p.numero}`);
 // Data dentro do período, as duas pontas inclusive. Sem período entra tudo; com período, o que não tem data sai.
 const noPeriodo = (dia, { de, ate }) => (!de && !ate) || (!!dia && (!de || dia >= de) && (!ate || dia <= ate));
+// Quantas faturas diferentes os projetos têm no período (a fatura que cobre dois projetos conta uma vez).
+export const contarFaturas = (projetos) => new Set(projetos.flatMap((p) => p.fatFaturas.map((f) => `${p.filial}|${f.numero}`))).size;
 // O projeto com as faturas dele emitidas no período: quantos itens elas trazem, quanto somam e a última emissão.
 // Sem fatura no período, não há o que mostrar.
 function faturadoNoPeriodo(p, periodo) {
@@ -27,9 +29,9 @@ function faturadoNoPeriodo(p, periodo) {
 // - comOutroStatus: os projetos com fatura emitida no período e status diferente de Efetivado (em digitação ou
 //   perdidos). Ficam fora dos efetivados e do faturado e saem na lista de auditoria.
 // - foraDaExtracao: as faturas do período cujo projeto não está na extração (não há status para conferir).
-// - naoFaturados: os projetos com status Efetivado ainda não faturados pela extração, do maior valor ao menor: os
-//   que não têm data de último faturamento em nenhum item e os que têm item de valor sem data ("pend", pelo
-//   Vr.Base). O item sem data com Vr.Base zerado fica fora. Sem data não há período: a lista não segue o período.
+// - naoFaturados: os projetos com status Efetivado ainda não faturados, do maior valor ao menor: os que não têm
+//   nenhuma fatura emitida e os que têm item de valor fora das faturas ("pend", pelo Vr.Base). Não há data para
+//   comparar: a lista não segue o período.
 // Cliente legado é o que tem contrato no relatório do Sisloc ou projeto com Cont.Legado, em qualquer filial; o
 // faturado dele se divide em contratos migrados (com Cont.Legado) e feitos direto no TOTVS. Cada projeto faturado
 // leva "compativel": o Cont.Legado dele é o número de um contrato do relatório do Sisloc. "dados" vem de conciliar().
@@ -57,26 +59,25 @@ export function indicadores({ linhas, diretos, foraDaExtracao: semProjeto }, fil
     const valorDe = (teste) => soma(g.projetos.filter(teste), (p) => p.fatValor);
     return {
       ...g, nomes, nome: nomes[0] || "Sem cliente informado", docs: distintos(g.projetos.map(documento)).sort(),
-      filiais: distintos(g.projetos.map((p) => p.filial)).sort(), faturas: soma(g.projetos, (p) => p.fatFaturas.length), ate: ultima(g.projetos.map((p) => p.fatAte)),
+      filiais: distintos(g.projetos.map((p) => p.filial)).sort(), faturas: contarFaturas(g.projetos), ate: ultima(g.projetos.map((p) => p.fatAte)),
       valor: valorDe(() => true), migrado: valorDe((p) => p.legado), direto: valorDe((p) => !p.legado),
     };
   }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, "pt-BR"));
   const efetivados = clientes.flatMap((c) => c.projetos).sort(porValor);
   const semFaturamento = daFilial.filter((p) => p.status === "Efetivado").length - efetivados.length;
   const foraDaExtracao = semProjeto.filter((p) => !filial || p.filial === filial).map((p) => faturadoNoPeriodo(p, periodo)).filter(Boolean).sort(porValor);
-  const naoFaturados = daFilial.filter((p) => p.status === "Efetivado").map((p) => {
-    const pend = p.semData.filter((i) => i.valor);
-    return { ...p, pend, pendValor: soma(pend, (i) => i.valor), pendProx: pend.map((i) => i.prox).filter(Boolean).sort()[0] || "" };
-  }).filter((p) => p.pend.length || !p.faturados).sort((a, b) => b.pendValor - a.pendValor || a.nome.localeCompare(b.nome, "pt-BR"));
+  const naoFaturados = daFilial.filter((p) => p.status === "Efetivado" && (p.semFatura.length || !p.faturas.length))
+    .map((p) => ({ ...p, pend: p.semFatura, pendValor: soma(p.semFatura, (i) => i.valor), pendProx: p.semFatura.map((i) => i.prox).filter(Boolean).sort()[0] || "" }))
+    .sort((a, b) => b.pendValor - a.pendValor || a.nome.localeCompare(b.nome, "pt-BR"));
   return { naoEfetivados, efetivados, comOutroStatus: comOutroStatus.sort(porValor), foraDaExtracao, semFaturamento, naoFaturados, clientes };
 }
 
 // Busca das listas dos indicadores (clientes com faturamento e contratos): nome, CNPJ ou CPF (com ou sem
-// pontuação), código do cliente, número do projeto, do Cont.Legado ou da fatura.
+// pontuação), código do cliente, número do projeto ou do Cont.Legado.
 export function casaIndicador(x, busca) {
   const q = busca.trim().toLowerCase();
   if (!q) return true;
   const d = /^[\d./\s-]+$/.test(q) ? digitos(q) : "";
   return (x.projetos || [x]).some((p) => p.nome.toLowerCase().includes(q) || p.numero.includes(q) || p.legado.toLowerCase().includes(q)
-    || (p.fatFaturas || []).some((f) => f.numero.includes(q)) || (!!d && (documento(p).includes(d) || p.cliente.includes(d))));
+    || (!!d && (documento(p).includes(d) || p.cliente.includes(d))));
 }

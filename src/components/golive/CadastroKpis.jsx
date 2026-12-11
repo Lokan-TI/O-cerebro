@@ -13,8 +13,8 @@ const TOM = { nao_cadastrado: ["text-golive-problem", "bg-golive-problem"], nao_
 // Leitura à parte dentro de um resultado.
 const EXTRA = {
   nao_cadastrado: (x) => { const n = x.filter((l) => !l.esperado).length; return n ? `Nunca faturados no Sisloc: ${fmtNum(n)}` : null; },
-  nao_efetivado: (x) => { const n = x.filter((l) => l.projetos.some((p) => p.status !== "Perdido")).length; const comData = x.filter((l) => l.ultFat).length; return x.length ? `${fmtNum(n)} em digitação · ${fmtNum(x.length - n)} perdidos${comData ? ` · ${fmtNum(comData)} com data de último faturamento` : ""}` : null; },
-  faturado: (x) => { const n = x.filter((l) => l.parcial).length; return n ? `Parte dos itens sem data: ${fmtNum(n)} contratos` : null; },
+  nao_efetivado: (x) => { const n = x.filter((l) => l.projetos.some((p) => p.status !== "Perdido")).length; const comFatura = x.filter((l) => l.ultFat).length; return x.length ? `${fmtNum(n)} em digitação · ${fmtNum(x.length - n)} perdidos${comFatura ? ` · ${fmtNum(comFatura)} com fatura emitida, a auditar` : ""}` : null; },
+  faturado: (x) => { const n = x.filter((l) => l.parcial).length; return n ? `Parte dos itens sem fatura: ${fmtNum(n)} contratos` : null; },
 };
 
 // Todos os contratos do Sisloc, pelo cadastro no TOTVS: os quatro resultados somam o total. Cada contador é

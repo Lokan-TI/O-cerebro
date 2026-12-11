@@ -15,7 +15,8 @@ const CELULA = {
   resultado: (l) => (
     <span className={`block min-w-[220px] ${RESULTADO[l.cadastro].cor}`}>
       <span className="golive-ponto" />{RESULTADO[l.cadastro].label}
-      {l.parcial && <span className={marca}>(parte dos itens sem data)</span>}
+      {l.parcial && <span className={marca}>(parte dos itens sem fatura)</span>}
+      {l.cadastro === "nao_efetivado" && l.ultFat && <span className={marca}>(com fatura emitida: auditar)</span>}
       {l.projetos.some((p) => p.outraFilial) && <span className={marca}>(outra filial)</span>}
       {l.clienteDiferente && <span className={marca}>(cliente diferente)</span>}
     </span>

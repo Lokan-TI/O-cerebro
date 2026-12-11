@@ -91,9 +91,9 @@ async function carregarEmails(fichas) {
 // dependem dela. Ela já repete sozinha quando o Sisloc demora; não repete de novo aqui.
 export default function useGoLiveDados(enabled, comEmails) {
   const contratos = useQuery({ queryKey: ["golive-contratos"], queryFn: carregarContratos, staleTime: Infinity, enabled });
-  // "v6": a leitura da extração passou a trazer a loja do cliente (v5: os itens sem data de último faturamento; v4: a data de inclusão
-  // do projeto e os itens faturados por data; v3: o CNPJ de cada projeto; v2: todas as colunas da planilha).
-  const extracao = useQuery({ queryKey: ["golive-extracao", "v6"], queryFn: carregarExtracao, staleTime: Infinity, enabled });
+  // "v7": a leitura da extração passou a trazer todos os itens de cada projeto, um a um (v6: a loja do cliente; v5: os itens sem data
+  // de último faturamento; v4: a data de inclusão do projeto; v3: o CNPJ de cada projeto; v2: todas as colunas da planilha).
+  const extracao = useQuery({ queryKey: ["golive-extracao", "v7"], queryFn: carregarExtracao, staleTime: Infinity, enabled });
   const emitidas = useQuery({ queryKey: ["golive-emitidas"], queryFn: carregarEmitidas, staleTime: Infinity, enabled });
   const emails = useQuery({
     queryKey: ["golive-emails", contratos.data?.registro.id], queryFn: () => carregarEmails(contratos.data.fichas),

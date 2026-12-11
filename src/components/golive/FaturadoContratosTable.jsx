@@ -30,7 +30,7 @@ export default function FaturadoContratosTable({ projetos }) {
                 <tr onClick={() => setAberto(aberto === k ? null : k)} className="cursor-pointer">
                   <td className="whitespace-nowrap text-golive-ink">{aberto === k ? <ChevronDown className={seta} /> : <ChevronRight className={seta} />}{p.numero}</td>
                   <td className="whitespace-nowrap text-golive-muted">{p.filial}</td>
-                  <td className="whitespace-nowrap">{p.legado ? <span className="text-golive-ink/80">{p.legado}</span> : <span className="text-golive-direct">{p.bruto.Filial ? "Feito direto" : "—"}</span>}</td>
+                  <td className="whitespace-nowrap">{p.legado ? <span className="text-golive-ink/80">{p.legado}</span> : p.fora ? <span className="text-golive-muted">—</span> : <span className="text-golive-direct">Feito direto</span>}</td>
                   <td className={`whitespace-nowrap ${TOM[p.status] || "font-semibold text-golive-warn"}`}>{p.status || "—"}</td>
                   <td className="text-golive-ink">{p.nome || "—"}</td>
                   <td className="whitespace-nowrap text-golive-ink/80">{doc ? fmtDoc(doc) : "—"}</td>

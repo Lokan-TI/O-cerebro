@@ -2,6 +2,13 @@ import { CLASSES_FICHA, TOLERANCIA } from "@/lib/goLive/regras";
 import { br, brl } from "@/lib/goLive/formato";
 
 const CLASSE_FICHA = Object.fromEntries(CLASSES_FICHA.map((c) => [c.id, c.label]));
+// O faturamento do projeto no TOTVS, pelas faturas emitidas dele: quantas são, a última emissão e a soma.
+function faturamento(p) {
+  const n = p.faturas.length;
+  if (!n) return "Sem fatura emitida no TOTVS";
+  const total = p.faturas.reduce((t, x) => t + x.valor, 0);
+  return `${n} ${n === 1 ? "fatura emitida" : "faturas emitidas"}, a última em ${br(p.faturas[n - 1].emissao)}: ${brl(total)}${p.semFatura.length ? ` (${p.semFatura.length} de ${p.itens} itens sem fatura)` : ""}`;
+}
 
 // A ficha do Sisloc e os projetos do TOTVS que trazem o número dela no Cont.Legado, lado a lado.
 export default function ConciliacaoDetalhe({ linha }) {
@@ -32,7 +39,8 @@ export default function ConciliacaoDetalhe({ linha }) {
             {p.legado && <span className="text-gray-500">Cont.Legado {p.legado}</span>}
             <span className="text-gray-200">{brl(p.valor)}</span>
             {p.itens > 0 && Math.abs(p.periodo - p.valor) > TOLERANCIA && <span className="text-gray-500">Itens no período (qtd × unitário × base): {brl(p.periodo)}</span>}
-            {p.itens > 0 && <span className={p.faturadoAte ? "text-gray-500" : "text-amber-400"}>{p.faturadoAte ? `Faturado até ${br(p.faturadoAte)}${p.faturados < p.itens ? ` (${p.faturados} de ${p.itens} itens com data)` : ""}` : "Nunca faturado no TOTVS"}{p.proxFat ? `, próximo em ${br(p.proxFat)}` : ""}</span>}
+            <span className={p.faturas.length ? "text-gray-500" : "text-amber-400"}>{faturamento(p)}{p.proxFat ? `, próximo faturamento em ${br(p.proxFat)}` : ""}</span>
+            {p.faturas.length > 0 && p.status !== "Efetivado" && <span className="text-red-300">Fatura emitida sem o projeto estar efetivado: auditar</span>}
             {p.outraFilial && <span className="text-amber-400">Lançado na filial {p.filial}</span>}
             {p.outroCliente && <span className="text-amber-400">Cliente diferente no TOTVS: {p.nome} ({p.cliente})</span>}
           </div>

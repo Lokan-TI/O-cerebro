@@ -11,7 +11,7 @@ const A_DIREITA = ["Itens sem faturar", "A faturar"];
 const seta = "mr-1 inline h-3.5 w-3.5";
 
 // Uma linha por contrato efetivado ainda não faturado, do maior valor a faturar ao menor, com o status em
-// vermelho. Clicar na linha abre os itens dele que estão sem data de último faturamento.
+// vermelho. Clicar na linha abre os itens dele que estão sem fatura emitida.
 export default function NaoFaturadosTable({ projetos }) {
   const [aberto, setAberto] = useState(null);
   return (
@@ -31,7 +31,7 @@ export default function NaoFaturadosTable({ projetos }) {
                   <td className="whitespace-nowrap">{p.legado ? <span className="text-golive-ink/80">{p.legado}</span> : <span className="text-golive-direct">Feito direto</span>}</td>
                   <td className="text-golive-ink">{p.nome || "—"}</td>
                   <td className="whitespace-nowrap text-golive-ink/80">{doc ? fmtDoc(doc) : "—"}</td>
-                  <td className="whitespace-nowrap font-semibold text-golive-problem"><span className="golive-ponto" />{p.faturados ? "Faturado em parte" : "Não faturado"}</td>
+                  <td className="whitespace-nowrap font-semibold text-golive-problem"><span className="golive-ponto" />{p.faturas.length ? "Faturado em parte" : "Não faturado"}</td>
                   <td className="whitespace-nowrap text-right text-golive-ink/80">{fmtNum(p.pend.length)} de {fmtNum(p.itens)}</td>
                   <td className="whitespace-nowrap text-golive-muted">{br(p.pendProx)}</td>
                   <td className="text-right font-semibold text-golive-problem">{brl(p.pendValor)}</td>
