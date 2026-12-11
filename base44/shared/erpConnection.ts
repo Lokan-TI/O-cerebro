@@ -1,16 +1,10 @@
 import sql from 'npm:mssql@10.0.1';
 
-// Pool cache keyed by source id (or 'env' for the Matriz / env-based connection)
-const pools = new Map();
-
-// Global mutex — the DW_API wrapper serializes server-side, so we run one query at a time
-// across all sources to prevent concurrent-pool crashes in the Deno worker.
-let queryInFlight = Promise.resolve();
-function serialize(task) {
-  const next = queryInFlight.then(task, task);
-  queryInFlight = next.then(() => {}, () => {});
-  return next;
-}
+// Conexão por fonte carregada no pedido: a chave é o próprio objeto da fonte, que cada pedido monta
+// para si. As consultas de um mesmo pedido reaproveitam a conexão e um pedido nunca usa a conexão
+// aberta por outro, o que a plataforma não permite ("Cannot perform I/O on behalf of a different
+// request"). Por isso não se usa sql.connect, que guarda uma conexão global para todos os pedidos.
+const sessions = new WeakMap();
 
 // P0-01 — credential resolution order:
 //   1. password_secret_name → platform secret (correct form)
@@ -81,27 +75,33 @@ export function buildConfig(source) {
   };
 }
 
-function poolKeyFor(source) {
-  if (source?.credential_reference === 'env') return 'env';
-  return source?.id || `${source?.host}:${source?.database_name}` || 'entity';
+function openPool(source, config) {
+  let entry = sessions.get(source);
+  if (!entry) {
+    const pool = new sql.ConnectionPool({
+      ...config,
+      connectionTimeout: 10000,
+      pool: { max: 1, min: 0, idleTimeoutMillis: 30000 },
+    });
+    // Sem ouvinte, um erro de rede na conexão derrubaria a função; ele já chega a quem fez a consulta.
+    pool.on('error', () => {});
+    entry = pool.connect();
+    sessions.set(source, entry);
+  }
+  return entry;
 }
 
-async function getPool(key, config) {
-  const existing = pools.get(key);
-  if (existing) {
-    try {
-      const pool = await existing;
-      if (pool && pool.connected) return pool;
-    } catch {}
-    pools.delete(key);
-  }
-  const promise = sql.connect({
-    ...config,
-    connectionTimeout: 10000,
-    pool: { max: 1, min: 0, idleTimeoutMillis: 30000 },
-  });
-  pools.set(key, promise);
-  return await promise;
+// Fecha a conexão da fonte e a esquece, para a próxima consulta abrir uma nova.
+async function discard(source) {
+  const entry = sessions.get(source);
+  if (!entry) return;
+  sessions.delete(source);
+  let timer;
+  await Promise.race([
+    entry.then((pool) => pool.close()).catch(() => {}),
+    new Promise((resolve) => { timer = setTimeout(resolve, 2000); }),
+  ]);
+  clearTimeout(timer);
 }
 
 // Hard wall-clock limit: mssql's requestTimeout does not cover pool connect nor the
@@ -117,33 +117,35 @@ function withDeadline(promise, ms, label) {
   return Promise.race([promise, guard]).finally(() => clearTimeout(timer));
 }
 
-// Run a query against a source's pool, serialized globally.
+// Run a query on the connection this request holds for the source.
 // Optional `timeoutMs` overrides the pool's default requestTimeout (heavy ETL queries
 // can afford longer limits since refreshErpData is fire-and-forget with status polling).
 export async function runQuery(source, execSql, timeoutMs) {
-  const key = poolKeyFor(source);
   const built = buildConfig(source);
   if (!built) throw new Error('Configuração de conexão incompleta para a fonte selecionada.');
   const limit = timeoutMs && timeoutMs > 0 ? timeoutMs : 30000;
-  const attempt = () =>
-    withDeadline(
+  const attempt = () => {
+    let request;
+    return withDeadline(
       (async () => {
-        const pool = await getPool(key, built.config);
-        const req = pool.request();
-        req.requestTimeout = limit;
-        return await req.query(execSql);
+        const pool = await openPool(source, built.config);
+        request = pool.request();
+        request.requestTimeout = limit;
+        return await request.query(execSql);
       })(),
       limit,
       'Consulta ao ERP',
-    ).catch((e) => {
-      // Descarta o pool para que a próxima tentativa reconecte em vez de reusar conexão travada.
-      pools.delete(key);
+    ).catch(async (e) => {
+      // Fecha a conexão para que a próxima tentativa abra outra em vez de reusar uma travada.
+      try { request?.cancel(); } catch {}
+      await discard(source);
       throw e;
     });
+  };
 
-  // Conexões reaproveitadas do pool às vezes chegam mortas (o wrapper DW_API encerra
-  // a sessão entre consultas), então a primeira falha é repetida uma vez com conexão nova.
-  return await serialize(() => attempt().catch(() => attempt()));
+  // A primeira falha é repetida uma vez, já com conexão nova (o wrapper DW_API às vezes encerra
+  // a sessão entre consultas).
+  return await attempt().catch(() => attempt());
 }
 
 // Runs a read query respecting the DW_API wrapper when the source has a client id (SISLOC).
@@ -156,10 +158,5 @@ export async function execRead(source, querySql, timeoutMs) {
 }
 
 export async function closePool(source) {
-  const key = poolKeyFor(source);
-  const entry = pools.get(key);
-  if (entry) {
-    try { const pool = await entry; if (pool) await pool.close(); } catch {}
-    pools.delete(key);
-  }
+  await discard(source);
 }
