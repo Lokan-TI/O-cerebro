@@ -87,7 +87,8 @@ export function conciliar(fichasSisloc, extracao) {
 
   const ordem = (a, b) => a.dif - b.dif || a.nome.localeCompare(b.nome, "pt-BR");
   const linhas = todas.map((f) => linha(f, f.projetos, dataRef)).concat(semFicha.map((p) => linha(null, [p], dataRef))).sort(ordem);
-  return { linhas, diretos: diretos.sort(ordem), temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
+  // foraDaExtracao: as faturas emitidas cujo projeto não está na extração (vêm de vincularFaturas).
+  return { linhas, diretos: diretos.sort(ordem), foraDaExtracao: extracao?.foraDaExtracao || [], temLegado: !!extracao?.temLegado, filiais: [...filiais.values()].sort((a, b) => a.filial.localeCompare(b.filial)) };
 }
 
 // Busca do painel: cliente, código do cliente, número da ficha ou do projeto.

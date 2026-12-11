@@ -4,7 +4,7 @@ import FilialSeletor from "./FilialSeletor";
 
 const PONTO = { ok: "bg-golive-ok", aviso: "bg-golive-warn", erro: "bg-golive-problem", falta: "bg-golive-warn", carregando: "bg-golive-faint" };
 const DICA = {
-  ok: "As duas planilhas estão carregadas", aviso: "A extração do TOTVS não traz a coluna Cont.Legado", erro: "Erro ao carregar as planilhas",
+  ok: "As planilhas estão carregadas", aviso: "A extração do TOTVS não traz a coluna Cont.Legado", erro: "Erro ao carregar as planilhas",
   falta: "Falta enviar planilha", carregando: "Carregando as planilhas",
 };
 

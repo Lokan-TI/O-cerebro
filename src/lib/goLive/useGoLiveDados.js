@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
 import { invokeFichasStatus } from "@/components/erp/fichasStatusApi";
 import { parseContratos } from "./parseContratos";
+import { parseEmitidas } from "./parseEmitidas";
 import { parseExtracao } from "./parseExtracao";
 
 // Última planilha enviada ao painel: o registro e o conteúdo do arquivo.
@@ -26,6 +27,24 @@ async function carregarContratos() {
 async function carregarExtracao() {
   const p = await ultimaPlanilha("TotvsExtracao");
   return p && { registro: p.registro, ...parseExtracao(p.arquivo) };
+}
+
+// Último relatório de faturas emitidas no TOTVS enviado ao painel: a fonte do faturado.
+async function carregarEmitidas() {
+  const p = await ultimaPlanilha("TotvsFaturasEmitidas");
+  return p && { registro: p.registro, ...parseEmitidas(p.arquivo) };
+}
+
+// Confere o relatório de faturas emitidas antes de guardar: sem a filial, o projeto e a fatura de cada linha ele
+// não se liga aos projetos da extração.
+export async function enviarEmitidas(file, user) {
+  const lida = parseEmitidas(await file.arrayBuffer());
+  if (!lida.linhas.length) throw new Error("Não encontrei as faturas nesta planilha (colunas FILIAL, PROJETO, EMIS. FATURA, FATURA e VALOR FATURA).");
+  const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+  await base44.entities.TotvsFaturasEmitidas.create({
+    file_uri, file_name: file.name, linhas: lida.resumo.linhas, faturas: lida.resumo.faturas, projetos: lida.resumo.projetos, valor_total: lida.resumo.valor,
+    emissao_de: lida.resumo.de, emissao_ate: lida.resumo.ate, enviado_por: user?.full_name || user?.email || "",
+  });
 }
 
 // Confere a planilha de contratos do Sisloc antes de guardar: as fichas, a filial de cada uma e as faturas do
@@ -75,9 +94,10 @@ export default function useGoLiveDados(enabled, comEmails) {
   // "v6": a leitura da extração passou a trazer a loja do cliente (v5: os itens sem data de último faturamento; v4: a data de inclusão
   // do projeto e os itens faturados por data; v3: o CNPJ de cada projeto; v2: todas as colunas da planilha).
   const extracao = useQuery({ queryKey: ["golive-extracao", "v6"], queryFn: carregarExtracao, staleTime: Infinity, enabled });
+  const emitidas = useQuery({ queryKey: ["golive-emitidas"], queryFn: carregarEmitidas, staleTime: Infinity, enabled });
   const emails = useQuery({
     queryKey: ["golive-emails", contratos.data?.registro.id], queryFn: () => carregarEmails(contratos.data.fichas),
     staleTime: Infinity, retry: false, enabled: enabled && comEmails && !!contratos.data,
   });
-  return { contratos, extracao, emails };
+  return { contratos, extracao, emitidas, emails };
 }

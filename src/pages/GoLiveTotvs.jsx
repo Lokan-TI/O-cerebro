@@ -5,6 +5,7 @@ import { AlertTriangle } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { isAdmin } from "@/lib/access";
 import { conciliar } from "@/lib/goLive/conciliar";
+import { vincularFaturas } from "@/lib/goLive/faturas";
 import { indicadores } from "@/lib/goLive/indicadores";
 import { erroMsg } from "@/lib/goLive/formato";
 import { useCardsCarga } from "@/lib/goLive/useCards";
@@ -44,20 +45,23 @@ export default function GoLiveTotvs() {
   const [periodo, setPeriodo] = useState({ de: "", ate: "" });
   const [lista, setLista] = useState("com_legado");
   const [gaveta, setGaveta] = useState({ aberta: false, aba: "como" });
-  const { contratos, extracao, emails } = useGoLiveDados(podeVer, aba === "emails");
+  const { contratos, extracao, emitidas, emails } = useGoLiveDados(podeVer, aba === "emails");
   useCardsCarga(podeVer);
 
   // Os e-mails de cada contrato são lidos do banco do Sisloc e entram na ficha quando a leitura termina.
   const fichas = useMemo(() => (emails.data ? contratos.data.fichas.map((f) => ({ ...f, ...emails.data.get(f.cd_controle) })) : contratos.data?.fichas), [contratos.data, emails.data]);
-  const dados = useMemo(() => (fichas ? conciliar(fichas, extracao.data) : null), [fichas, extracao.data]);
+  // Os projetos da extração com as faturas emitidas de cada um: o faturado do painel vem do relatório de faturas.
+  const totvs = useMemo(() => (extracao.data && emitidas.data ? vincularFaturas(extracao.data, emitidas.data) : null), [extracao.data, emitidas.data]);
+  const dados = useMemo(() => (fichas && totvs ? conciliar(fichas, totvs) : null), [fichas, totvs]);
   const daFilial = useMemo(() => (dados ? dados.linhas.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
   const diretosDaFilial = useMemo(() => (dados ? dados.diretos.filter((l) => !filial || l.filial === filial) : []), [dados, filial]);
   const kpis = useMemo(() => (dados ? indicadores(dados, filial, periodo) : null), [dados, filial, periodo]);
 
   if (!podeVer) return <Navigate to="/ErpCrmDashboard?tab=executiva" replace />;
-  const erro = contratos.error || extracao.error;
-  const carregando = contratos.isLoading || extracao.isLoading;
-  const pronto = !!(dados && extracao.data);
+  const erro = contratos.error || extracao.error || emitidas.error;
+  const carregando = contratos.isLoading || extracao.isLoading || emitidas.isLoading;
+  const pronto = !!dados;
+  const planilhas = { contratos: contratos.data, extracao: extracao.data, emitidas: emitidas.data, user };
   const filiaisVisiveis = pronto ? dados.filiais.filter((f) => !filial || f.filial === filial) : [];
   const filtro = { filial, busca };
   const estado = erro ? "erro" : carregando ? "carregando" : !pronto ? "falta" : dados.temLegado ? "ok" : "aviso";
@@ -66,10 +70,10 @@ export default function GoLiveTotvs() {
   return (
     <div className="golive min-h-screen bg-golive-bg text-golive-ink">
       <BarraComando filiais={pronto ? dados.filiais : []} filial={filial} onFilial={setFilial} estado={estado} onAbrir={abrir} />
-      <GavetaPainel aberta={gaveta.aberta} aba={gaveta.aba} onAba={abrir} onFechar={() => setGaveta({ ...gaveta, aberta: false })} contratos={contratos.data} extracao={extracao.data} user={user} />
+      <GavetaPainel aberta={gaveta.aberta} aba={gaveta.aba} onAba={abrir} onFechar={() => setGaveta({ ...gaveta, aberta: false })} {...planilhas} />
       <div className="px-4 pb-10 sm:px-10">
         {erro && pronto && <div className={`${faixa} bg-golive-problem/15 text-golive-problem`}><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {erroMsg(erro)}</div>}
-        {!pronto && <EstadoPainel carregando={carregando} erro={erro} onTentar={() => { contratos.refetch(); extracao.refetch(); }} contratos={contratos.data} extracao={extracao.data} user={user} />}
+        {!pronto && <EstadoPainel carregando={carregando} erro={erro} onTentar={() => { contratos.refetch(); extracao.refetch(); emitidas.refetch(); }} {...planilhas} />}
         {pronto && (
           <>
             {!dados.temLegado && (

@@ -13,7 +13,11 @@ const DOC = ["CNPJ / CPF", (p) => texto(fmtDoc(documento(p)))];
 const ITENS_PROJETO = ["Itens do projeto", (p) => numero(p.itens)];
 
 const NAO_EFETIVADOS = [FILIAL, PROJETO, LEGADO, STATUS, ["Inclusão", (p) => data(p.inclusao)], CLIENTE, DOC, ["Itens", (p) => numero(p.itens)], ["Val. Projeto", (p) => reais(p.valor)]];
-const FATURADOS = [FILIAL, PROJETO, LEGADO, STATUS, CLIENTE, DOC, ["Itens faturados", (p) => numero(p.fatItens)], ITENS_PROJETO, ["Faturado até", (p) => data(p.fatAte)], ["Faturado", (p) => reais(p.fatValor)]];
+const FATURADOS = [FILIAL, PROJETO, LEGADO, STATUS, CLIENTE, DOC, ["Faturas", (p) => numero(p.fatFaturas.length)], ["Itens faturados", (p) => numero(p.fatItens)], ITENS_PROJETO, ["Última emissão", (p) => data(p.fatAte)], ["Faturado", (p) => reais(p.fatValor)]];
+// As faturas emitidas de cada contrato da lista, uma por linha, com o contrato dela: é o que se confere no TOTVS.
+const FATURAS = [FILIAL, PROJETO, LEGADO, STATUS, CLIENTE, DOC, ["Fatura", (x) => texto(x.fatura.numero)], ["Pedido", (x) => texto(x.fatura.pedidos.join(", "))], ["Emissão", (x) => data(x.fatura.emissao)],
+  ["Vencimento", (x) => data(x.fatura.vencimento)], ["Itens", (x) => numero(x.fatura.itens)], ["Valor da fatura", (x) => reais(x.fatura.valor)]];
+const faturasDe = (projetos) => ({ nome: "Faturas", colunas: FATURAS, linhas: projetos.flatMap((p) => p.fatFaturas.map((fatura) => ({ ...p, fatura }))) });
 const A_FATURAR = [PROJETO, FILIAL, LEGADO, CLIENTE, DOC, ["Situação", (p) => texto(p.faturados ? "Faturado em parte" : "Não faturado")], ["Itens sem faturar", (p) => numero(p.pend.length)], ITENS_PROJETO,
   ["Próximo faturamento", (p) => data(p.pendProx)], ["A faturar", (p) => reais(p.pendValor)]];
 // Os itens sem data de último faturamento que a tela abre ao clicar no contrato: um por linha, com o contrato dele.
@@ -22,11 +26,12 @@ const ITENS = [PROJETO, FILIAL, CLIENTE, ["Produto", (x) => texto(x.item.produto
 // O cliente sai com todos os nomes e documentos que a tela resume em "(+n)".
 const CLIENTES = [["Cliente", (c) => texto(c.nomes.join(" | ") || c.nome)], ["CNPJ / CPF", (c) => texto(c.docs.length ? c.docs.map(fmtDoc).join(" | ") : c.raiz)], ["Origem", (c) => texto(c.legado ? "Legado" : "Novo")],
   ["Filial", (c) => texto(c.filiais.join(", "))], ["Contratos faturados", (c) => numero(c.projetos.length)], ["Feitos direto no TOTVS", (c) => numero(c.projetos.filter((p) => !p.legado).length)],
-  ["Itens", (c) => numero(c.itens)], ["Faturado até", (c) => data(c.ate)], ["Faturado", (c) => reais(c.valor)]];
+  ["Faturas", (c) => numero(c.faturas)], ["Última emissão", (c) => data(c.ate)], ["Faturado", (c) => reais(c.valor)]];
 
-const contratos = (arquivo) => ({ arquivo, tabelas: (l) => [{ nome: "Efetivados com faturamento", colunas: FATURADOS, linhas: l }] });
-// O faturado por cliente leva também, na segunda aba, os contratos de cada cliente da lista.
-const clientes = (arquivo) => ({ arquivo, tabelas: (l) => [{ nome: "Faturado por cliente", colunas: CLIENTES, linhas: l }, { nome: "Contratos faturados", colunas: FATURADOS, linhas: l.flatMap((c) => c.projetos) }] });
+// A lista de contratos com fatura leva também, na segunda aba, as faturas de cada contrato dela.
+const contratos = (arquivo, nome = "Efetivados com faturamento") => ({ arquivo, tabelas: (l) => [{ nome, colunas: FATURADOS, linhas: l }, faturasDe(l)] });
+// O faturado por cliente leva também os contratos de cada cliente da lista e as faturas deles.
+const clientes = (arquivo) => ({ arquivo, tabelas: (l) => [{ nome: "Faturado por cliente", colunas: CLIENTES, linhas: l }, { nome: "Contratos faturados", colunas: FATURADOS, linhas: l.flatMap((c) => c.projetos) }, faturasDe(l.flatMap((c) => c.projetos))] });
 
 // O Excel de cada lista: o nome do arquivo e as tabelas dele, uma por aba.
 const LISTAS = {
@@ -37,6 +42,8 @@ const LISTAS = {
   a_faturar: { arquivo: "ainda_nao_faturados", tabelas: (l) => [{ nome: "Ainda não faturados", colunas: A_FATURAR, linhas: l }, { nome: "Itens sem faturar", colunas: ITENS, linhas: l.flatMap((p) => p.pend.map((item) => ({ ...p, item }))) }] },
   faturado: clientes("faturado_por_cliente"),
   legado: clientes("faturado_por_cliente_legado"),
+  auditar: contratos("faturas_a_auditar_nao_efetivados", "Não efetivados com fatura"),
+  fora: contratos("faturas_a_auditar_fora_da_extracao", "Projetos fora da extração"),
 };
 
 export const tabelasIndicador = (lista, linhas) => LISTAS[lista].tabelas(linhas);

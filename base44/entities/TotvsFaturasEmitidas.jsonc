@@ -1,0 +1,77 @@
+{
+  "name": "TotvsFaturasEmitidas",
+  "type": "object",
+  "properties": {
+    "file_uri": {
+      "type": "string",
+      "description": "Relat\u00f3rio de faturas emitidas no TOTVS (arquivo privado): a fonte do faturado no painel do go-live"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "linhas": {
+      "type": "number",
+      "default": 0,
+      "description": "Itens faturados no relat\u00f3rio"
+    },
+    "faturas": {
+      "type": "number",
+      "default": 0
+    },
+    "projetos": {
+      "type": "number",
+      "default": 0
+    },
+    "valor_total": {
+      "type": "number",
+      "default": 0
+    },
+    "emissao_de": {
+      "type": "string",
+      "format": "date",
+      "description": "Primeira emiss\u00e3o de fatura do relat\u00f3rio"
+    },
+    "emissao_ate": {
+      "type": "string",
+      "format": "date",
+      "description": "\u00daltima emiss\u00e3o de fatura do relat\u00f3rio"
+    },
+    "enviado_por": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "file_uri"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gestor"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
