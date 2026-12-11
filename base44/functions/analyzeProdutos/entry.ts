@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { buildConfig, runQuery, closePool } from '../../shared/erpConnection.ts';
 
 // Análise de produtos em partes (para não estourar timeout do ERP):
-// catalogo | saldos | ativos | manutencao
+// catalogo | saldos | ativos | manutencao | local
 const SQL: Record<string, { label: string; description: string; sql: string }> = {
   catalogo: {
     label: 'Catálogo de produtos',
@@ -60,9 +60,37 @@ const SQL: Record<string, { label: string; description: string; sql: string }> =
       WHERE o.cd_patrimonio IS NOT NULL AND UPPER(COALESCE(o.fl_propriedade, 'P')) = 'P'
       GROUP BY o.cd_patrimonio`,
   },
+  // Onde está cada patrimônio, como o Sisloc mostra: a situação, a referência (o contrato, quando locado), o
+  // cliente e o endereço da obra. Quando a referência é uma OS aberta, o contrato é o da ficha ligada a ela.
+  local: {
+    label: 'Onde está cada patrimônio',
+    description: 'v_local_patrimonio — situação, contrato, cliente e endereço da obra, com a empresa e o almoxarifado do patrimônio',
+    sql: `SELECT v.cd_patrimonio, v.STATUS AS st, v.referencia, v.nm_pessoa,
+        v.nm_entrega, v.en_entrega, v.br_entrega, v.ci_entrega, v.uf_entrega,
+        COALESCE(NULLIF(LTRIM(RTRIM(f.cp_entrega)), ''), NULLIF(LTRIM(RTRIM(o.cp_entrega)), ''), fo.cp_entrega) AS cp_entrega,
+        COALESCE(NULLIF(LTRIM(RTRIM(em.nm_apelido)), ''), em.nm_fan_empresa) AS nm_empresa, al.nm_almox,
+        CASE WHEN o.cd_controle IS NULL THEN 0 ELSE 1 END AS ref_os,
+        fo.numero AS ficha_os, c.sequencia AS seq_os, c.nr_contrato AS contrato_os
+      FROM v_local_patrimonio v
+      LEFT JOIN patrimon pt WITH (NOLOCK) ON pt.cd_patrimonio = v.cd_patrimonio
+      LEFT JOIN est_almox al WITH (NOLOCK) ON al.cd_almox = pt.cd_almox
+      LEFT JOIN empresa em WITH (NOLOCK) ON em.cd_empresa = v.cd_empresa
+      LEFT JOIN fich_loc f WITH (NOLOCK) ON f.cd_controle = v.cd_controle
+      LEFT JOIN orcos o WITH (NOLOCK) ON o.cd_controle = v.cd_controle
+      LEFT JOIN fich_loc fo WITH (NOLOCK) ON fo.cd_controle = o.cd_controle_loc
+      OUTER APPLY (SELECT TOP 1 r2.sequencia, r2.nr_contrato FROM fl_remessa r2 WITH (NOLOCK)
+        JOIN fl_rem_equ e2 WITH (NOLOCK) ON e2.cd_flremessa = r2.cd_flremessa
+        WHERE r2.cd_controle = fo.cd_controle AND e2.cd_patrimonio = v.cd_patrimonio
+        ORDER BY CASE WHEN ISNULL(e2.qt_remessa, 0) > ISNULL(e2.qt_devolucao, 0) THEN 0 ELSE 1 END, r2.sequencia DESC) c`,
+  },
 };
 
 const n = (v: any) => Number(v || 0);
+const t = (v: any) => String(v ?? '').trim();
+const cep = (v: any) => {
+  const d = t(v).replace(/\D/g, '');
+  return d.length === 8 ? `${d.slice(0, 5)}-${d.slice(5)}` : t(v);
+};
 
 const shape: Record<string, (r: any) => any> = {
   catalogo: (r) => ({
@@ -86,9 +114,27 @@ const shape: Record<string, (r: any) => any> = {
     terceiro: n(r.terceiro), custo: n(r.material) + n(r.servico) + n(r.terceiro),
     ultima_os: r.ultima_os ? String(r.ultima_os).slice(0, 10) : null,
   }),
+  local: (r) => {
+    const status = t(r.st) || 'Sem situação';
+    const locado = /^locado/i.test(status);
+    const os = n(r.ref_os) === 1;
+    const ref = t(r.referencia);
+    // Contrato da ficha ligada à OS: o número da remessa ou, sem ele, ficha e sequência no formato do Sisloc.
+    const ficha = r.ficha_os == null ? '' : String(r.ficha_os).padStart(6, '0');
+    const contratoOs = t(r.contrato_os) || (ficha && r.seq_os != null ? `${ficha}-${String(r.seq_os).padStart(2, '0')}` : ficha);
+    const endereco = t(r.en_entrega);
+    return {
+      cd_patrimonio: n(r.cd_patrimonio), status, em_locacao: locado, vendido: /^vendido/i.test(status),
+      contrato_atual: !locado ? '' : os ? contratoOs : ref, cliente_atual: locado ? t(r.nm_pessoa) : '',
+      pessoa: t(r.nm_pessoa), os: os ? ref : '', referencia: locado || os ? '' : ref,
+      obra: t(r.nm_entrega), endereco, bairro: t(r.br_entrega), cidade: t(r.ci_entrega), uf: t(r.uf_entrega),
+      cep: endereco ? cep(r.cp_entrega) : '', almoxarifado: t(r.nm_almox),
+      nm_empresa: t(r.nm_empresa).replace(/^(\d+)\s*-\s*/, '$1 - '),
+    };
+  },
 };
 
-Deno.serve(async (req) => {
+export default async function (req: Request): Promise<Response> {
   const body = await req.json().catch(() => ({}));
   try {
     const base44 = createClientFromRequest(req);
@@ -118,4 +164,4 @@ Deno.serve(async (req) => {
     } catch {}
     return Response.json({ error: (error as Error)?.message || String(error) }, { status: 500 });
   }
-});
+}

@@ -5,6 +5,7 @@ const PARTS = [
   ["saldos", "Calculando saldos de estoque..."],
   ["ativos", "Analisando patrimônios, locações e receita..."],
   ["manutencao", "Somando custos de manutenção..."],
+  ["local", "Localizando cada patrimônio..."],
 ];
 
 // Resultado guardado em memória por fonte durante a sessão: reabrir a tela é instantâneo.
@@ -29,19 +30,27 @@ export async function loadProdutos(sourceId, onProgress, { force = false } = {})
   return result;
 }
 
-function merge({ catalogo, saldos, ativos, manutencao }, familias) {
+function merge({ catalogo, saldos, ativos, manutencao, local }, familias) {
   const famByGrupo = new Map(familias.map((f) => [Number(f.cd_grupo), f.familia]));
   const saldoBy = new Map(saldos.map((s) => [s.cd_equipto, s]));
   const manutBy = new Map(manutencao.map((m) => [m.cd_patrimonio, m]));
+  const localBy = new Map(local.map((l) => [l.cd_patrimonio, l]));
+  const catBy = new Map(catalogo.map((p) => [p.cd_equipto, p]));
   const patsBy = new Map();
+  const patrimonios = [];
   for (const a of ativos) {
     const m = manutBy.get(a.cd_patrimonio);
+    const p = catBy.get(a.cd_equipto);
+    // A situação, o cliente, o contrato e o endereço valem os do local do patrimônio no Sisloc, que vêm por
+    // cima do que a remessa sem devolução sugere.
     const pat = {
-      ...a,
+      ...a, status: "Sem situação", ...localBy.get(a.cd_patrimonio),
+      produto: p?.nm_equipto || "", codigo: p?.codigo || "", grupo: p?.grupo || "",
       qtd_os: m?.qtd_os || 0, manut_material: m?.material || 0, manut_servico: m?.servico || 0,
       manut_terceiro: m?.terceiro || 0, manutencao: m?.custo || 0, ultima_os: m?.ultima_os || null,
     };
     pat.resultado = pat.receita - pat.manutencao;
+    patrimonios.push(pat);
     if (!patsBy.has(a.cd_equipto)) patsBy.set(a.cd_equipto, []);
     patsBy.get(a.cd_equipto).push(pat);
   }
@@ -64,5 +73,5 @@ function merge({ catalogo, saldos, ativos, manutencao }, familias) {
     };
   });
   for (const p of produtos) p.resultado = p.receita - p.manutencao;
-  return { produtos };
+  return { produtos, patrimonios };
 }
