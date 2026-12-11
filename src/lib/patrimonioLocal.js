@@ -6,6 +6,10 @@ const semAcento = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036
 // A empresa com o nome que o ERP da base dá a ela; sem esse nome, vale o rótulo do Cérebro.
 export const empresaDe = (a) => a.nm_empresa || (a.cd_empresa ? getEmpresaLabel(a.cd_empresa) : "");
 
+// As empresas de uma lista de patrimônios, em ordem de nome: [código, nome].
+export const empresasDe = (patrimonios) =>
+  [...new Map(patrimonios.filter((a) => a.cd_empresa).map((a) => [a.cd_empresa, empresaDe(a)]))].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+
 // Localização física em uma linha: logradouro com número e complemento, bairro, cidade/UF e CEP.
 export const enderecoDe = (a) =>
   [a.endereco, a.bairro, [a.cidade, a.uf].filter(Boolean).join("/"), a.cep && `CEP ${a.cep}`].filter(Boolean).join(" · ");

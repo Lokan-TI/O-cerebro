@@ -70,7 +70,7 @@ const SQL: Record<string, { label: string; description: string; sql: string }> =
         COALESCE(NULLIF(LTRIM(RTRIM(f.cp_entrega)), ''), NULLIF(LTRIM(RTRIM(o.cp_entrega)), ''), fo.cp_entrega) AS cp_entrega,
         COALESCE(NULLIF(LTRIM(RTRIM(em.nm_apelido)), ''), em.nm_fan_empresa) AS nm_empresa, al.nm_almox,
         CASE WHEN o.cd_controle IS NULL THEN 0 ELSE 1 END AS ref_os,
-        fo.numero AS ficha_os, c.sequencia AS seq_os, c.nr_contrato AS contrato_os
+        fo.numero AS ficha_os, fo.numero_sufixo AS sufixo_os, c.sequencia AS seq_os
       FROM v_local_patrimonio v
       LEFT JOIN patrimon pt WITH (NOLOCK) ON pt.cd_patrimonio = v.cd_patrimonio
       LEFT JOIN est_almox al WITH (NOLOCK) ON al.cd_almox = pt.cd_almox
@@ -78,7 +78,7 @@ const SQL: Record<string, { label: string; description: string; sql: string }> =
       LEFT JOIN fich_loc f WITH (NOLOCK) ON f.cd_controle = v.cd_controle
       LEFT JOIN orcos o WITH (NOLOCK) ON o.cd_controle = v.cd_controle
       LEFT JOIN fich_loc fo WITH (NOLOCK) ON fo.cd_controle = o.cd_controle_loc
-      OUTER APPLY (SELECT TOP 1 r2.sequencia, r2.nr_contrato FROM fl_remessa r2 WITH (NOLOCK)
+      OUTER APPLY (SELECT TOP 1 r2.sequencia FROM fl_remessa r2 WITH (NOLOCK)
         JOIN fl_rem_equ e2 WITH (NOLOCK) ON e2.cd_flremessa = r2.cd_flremessa
         WHERE r2.cd_controle = fo.cd_controle AND e2.cd_patrimonio = v.cd_patrimonio
         ORDER BY CASE WHEN ISNULL(e2.qt_remessa, 0) > ISNULL(e2.qt_devolucao, 0) THEN 0 ELSE 1 END, r2.sequencia DESC) c`,
@@ -119,9 +119,12 @@ const shape: Record<string, (r: any) => any> = {
     const locado = /^locado/i.test(status);
     const os = n(r.ref_os) === 1;
     const ref = t(r.referencia);
-    // Contrato da ficha ligada à OS: o número da remessa ou, sem ele, ficha e sequência no formato do Sisloc.
-    const ficha = r.ficha_os == null ? '' : String(r.ficha_os).padStart(6, '0');
-    const contratoOs = t(r.contrato_os) || (ficha && r.seq_os != null ? `${ficha}-${String(r.seq_os).padStart(2, '0')}` : ficha);
+    // Contrato da ficha ligada à OS, no formato em que o Sisloc mostra os demais: ficha-sequência da remessa/sufixo.
+    const contratoOs = r.ficha_os == null ? '' : [
+      String(r.ficha_os).padStart(6, '0'),
+      r.seq_os == null ? '' : `-${String(r.seq_os).padStart(2, '0')}`,
+      t(r.sufixo_os) && `/${t(r.sufixo_os)}`,
+    ].join('');
     const endereco = t(r.en_entrega);
     return {
       cd_patrimonio: n(r.cd_patrimonio), status, em_locacao: locado, vendido: /^vendido/i.test(status),
@@ -129,7 +132,7 @@ const shape: Record<string, (r: any) => any> = {
       pessoa: t(r.nm_pessoa), os: os ? ref : '', referencia: locado || os ? '' : ref,
       obra: t(r.nm_entrega), endereco, bairro: t(r.br_entrega), cidade: t(r.ci_entrega), uf: t(r.uf_entrega),
       cep: endereco ? cep(r.cp_entrega) : '', almoxarifado: t(r.nm_almox),
-      nm_empresa: t(r.nm_empresa).replace(/^(\d+)\s*-\s*/, '$1 - '),
+      nm_empresa: t(r.nm_empresa).replace(/^(\d{3})\s*-\s*/, '$1 - '),
     };
   },
 };

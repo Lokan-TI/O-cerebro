@@ -1,12 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
 import { Package, Download, RefreshCw, Search, Loader2 } from "lucide-react";
 import { useErpSource, ALL_SOURCES_ID } from "@/lib/ErpSourceContext";
-import { getEmpresaLabel } from "@/lib/empresaLabels";
+import { empresasDe } from "@/lib/patrimonioLocal";
 import { loadProdutos } from "@/lib/produtosAnalise";
 import { exportProdutosXlsx } from "@/components/produtos/produtosExport";
 import ProdutosKpis from "@/components/produtos/ProdutosKpis";
 import ProdutosFamiliaResumo from "@/components/produtos/ProdutosFamiliaResumo";
 import ProdutosTable from "@/components/produtos/ProdutosTable";
+import ProdutosAbas from "@/components/produtos/ProdutosAbas";
+import PatrimoniosLocalizacao from "@/components/produtos/PatrimoniosLocalizacao";
 
 const SORTS = { valor_estoque: "Valor em estoque", saldo: "Saldo", receita: "Receita", manutencao: "Manutenção", resultado: "Resultado" };
 
@@ -21,6 +23,7 @@ export default function Produtos() {
   const [empresa, setEmpresa] = useState("");
   const [situacao, setSituacao] = useState("");
   const [sort, setSort] = useState("valor_estoque");
+  const [aba, setAba] = useState("produtos");
 
   const sourceId = selectedSource?.id && selectedSource.id !== ALL_SOURCES_ID ? selectedSource.id : null;
   const load = async (force = false) => {
@@ -34,7 +37,7 @@ export default function Produtos() {
 
   const all = data?.produtos || [];
   const familias = useMemo(() => [...new Set(all.map((p) => p.familia))].sort(), [all]);
-  const empresas = useMemo(() => [...new Set(all.flatMap((p) => p.patrimonios.map((a) => a.cd_empresa)).filter(Boolean))].sort(), [all]);
+  const empresas = useMemo(() => empresasDe(data?.patrimonios || []), [data]);
 
   const rows = useMemo(() => {
     let list = all;
@@ -67,16 +70,20 @@ export default function Produtos() {
           <button onClick={() => load(true)} disabled={loading} className="flex items-center gap-1.5 px-3 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-white text-sm disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} /> Recarregar
           </button>
-          <button onClick={() => exportProdutosXlsx(rows)} disabled={!data || loading} className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-500 rounded-lg text-white text-sm font-medium disabled:opacity-50">
-            <Download className="w-4 h-4" /> Exportar Excel
-          </button>
+          {aba === "produtos" && (
+            <button onClick={() => exportProdutosXlsx(rows)} disabled={!data || loading} className="flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-500 rounded-lg text-white text-sm font-medium disabled:opacity-50">
+              <Download className="w-4 h-4" /> Exportar Excel
+            </button>
+          )}
         </div>
       </div>
 
       {error && <div className="bg-red-950/40 border border-red-800/50 rounded-lg px-4 py-2 text-red-300 text-sm">{error}</div>}
       {loading && <div className="flex items-center justify-center gap-2 text-gray-400 py-16"><Loader2 className="w-5 h-5 animate-spin text-violet-400" /> {msg || "Carregando..."}</div>}
 
-      {data && !loading && (
+      {data && !loading && <ProdutosAbas aba={aba} onAba={setAba} />}
+      {data && !loading && aba === "patrimonios" && <PatrimoniosLocalizacao patrimonios={data.patrimonios} />}
+      {data && !loading && aba === "produtos" && (
         <>
           <ProdutosKpis produtos={rows} />
           <div className="grid md:grid-cols-2 gap-4">
@@ -92,7 +99,7 @@ export default function Produtos() {
               <option value="">Todas as famílias</option>{familias.map((f) => <option key={f}>{f}</option>)}
             </select>
             <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} className={sel}>
-              <option value="">Todas as empresas</option>{empresas.map((e) => <option key={e} value={e}>{getEmpresaLabel(e)}</option>)}
+              <option value="">Todas as empresas</option>{empresas.map(([cd, nome]) => <option key={cd} value={cd}>{nome}</option>)}
             </select>
             <select value={situacao} onChange={(e) => setSituacao(e.target.value)} className={sel}>
               <option value="">Todas as situações</option><option value="saldo">Com saldo</option><option value="zerado">Zerados</option>

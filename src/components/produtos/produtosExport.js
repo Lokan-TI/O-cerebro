@@ -1,5 +1,8 @@
 import * as XLSX from "xlsx-js-style";
-import { getEmpresaLabel } from "@/lib/empresaLabels";
+import { COLUNAS_LOCAL, empresaDe } from "@/lib/patrimonioLocal";
+
+// A aba de patrimônios já traz a empresa, o cliente e o contrato: da localização entram as demais colunas.
+const ONDE = COLUNAS_LOCAL.filter(([titulo]) => !["Empresa", "Contrato", "Cliente"].includes(titulo));
 
 const txt = (v) => ({ v: String(v ?? ""), t: "s" });
 const num = (v) => ({ v: Number(v || 0), t: "n", z: "#,##0.00" });
@@ -31,9 +34,10 @@ export function exportProdutosXlsx(produtos) {
 
   const pats = produtos.flatMap((p) => p.patrimonios.map((a) => ({ p, a })));
   XLSX.utils.book_append_sheet(wb, sheet(
-    ["Patrimônio", "Série", "Código produto", "Produto", "Grupo", "Empresa", "Aquisição", "Valor aquisição", "Vendido", "Em locação", "Cliente atual", "Contrato atual"],
-    pats.map(({ p, a }) => [txt(a.nr_patrimonio), txt(a.nr_serie), txt(p.cd_equipto), txt(p.nm_equipto), txt(p.grupo), txt(a.cd_empresa ? getEmpresaLabel(a.cd_empresa) : ""),
-      txt(a.dt_aquisicao), num(a.vl_aquisicao), txt(a.vendido ? "Sim" : "Não"), txt(a.em_locacao ? "Sim" : "Não"), txt(a.cliente_atual), txt(a.contrato_atual)])
+    ["Patrimônio", "Série", "Código produto", "Produto", "Grupo", "Empresa", "Aquisição", "Valor aquisição", "Vendido", "Em locação", "Cliente atual", "Contrato atual", ...ONDE.map(([titulo]) => titulo)],
+    pats.map(({ p, a }) => [txt(a.nr_patrimonio), txt(a.nr_serie), txt(p.cd_equipto), txt(p.nm_equipto), txt(p.grupo), txt(empresaDe(a)),
+      txt(a.dt_aquisicao), num(a.vl_aquisicao), txt(a.vendido ? "Sim" : "Não"), txt(a.em_locacao ? "Sim" : "Não"), txt(a.cliente_atual), txt(a.contrato_atual),
+      ...ONDE.map(([, valor]) => txt(valor(a)))])
   ), "Patrimônios");
 
   XLSX.utils.book_append_sheet(wb, sheet(

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Download, Search } from "lucide-react";
 import { fmtNum } from "@/lib/erpFormat";
-import { casaPatrimonio, empresaDe } from "@/lib/patrimonioLocal";
+import { casaPatrimonio, empresasDe } from "@/lib/patrimonioLocal";
 import { exportPatrimoniosLocalXlsx } from "./patrimoniosLocalExport";
 import PatrimoniosStatusCards from "./PatrimoniosStatusCards";
 import PatrimoniosLocalTable from "./PatrimoniosLocalTable";
@@ -18,8 +18,7 @@ export default function PatrimoniosLocalizacao({ patrimonios }) {
   const [status, setStatus] = useState("");
 
   const todos = useMemo(() => [...patrimonios].sort(porNumero), [patrimonios]);
-  const empresas = useMemo(() => [...new Map(todos.filter((a) => a.cd_empresa).map((a) => [a.cd_empresa, empresaDe(a)]))]
-    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR")), [todos]);
+  const empresas = useMemo(() => empresasDe(todos), [todos]);
   const naBusca = useMemo(() => todos.filter((a) => (!empresa || a.cd_empresa === empresa) && casaPatrimonio(a, busca)), [todos, empresa, busca]);
   const linhas = useMemo(() => (status ? naBusca.filter((a) => a.status === status) : naBusca), [naBusca, status]);
 
