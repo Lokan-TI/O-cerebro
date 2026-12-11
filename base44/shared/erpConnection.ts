@@ -6,6 +6,25 @@ import sql from 'npm:mssql@10.0.1';
 // request"). Por isso não se usa sql.connect, que guarda uma conexão global para todos os pedidos.
 const sessions = new WeakMap();
 
+// O pool do mssql abre uma conexão só para testar a configuração e a fecha antes da primeira
+// consulta. Aqui essa conexão é aproveitada, e cada pedido abre uma conexão em vez de duas.
+class RequestPool extends sql.ConnectionPool {
+  _poolDestroy(connection) {
+    if (this._connecting) {
+      this._probe = connection;
+      return Promise.resolve();
+    }
+    return super._poolDestroy(connection);
+  }
+
+  _poolCreate() {
+    const probe = this._probe;
+    if (!probe) return super._poolCreate();
+    this._probe = null;
+    return Promise.resolve(probe);
+  }
+}
+
 // P0-01 — credential resolution order:
 //   1. password_secret_name → platform secret (correct form)
 //   2. source.password      → DEPRECATED plaintext column, kept only for sources
@@ -78,7 +97,7 @@ export function buildConfig(source) {
 function openPool(source, config) {
   let entry = sessions.get(source);
   if (!entry) {
-    const pool = new sql.ConnectionPool({
+    const pool = new RequestPool({
       ...config,
       connectionTimeout: 10000,
       pool: { max: 1, min: 0, idleTimeoutMillis: 30000 },
@@ -104,8 +123,8 @@ async function discard(source) {
   clearTimeout(timer);
 }
 
-// Hard wall-clock limit: mssql's requestTimeout does not cover pool connect nor the
-// global mutex wait, so a wedged connection could hang the worker indefinitely.
+// Hard wall-clock limit: mssql's requestTimeout does not cover pool connect, so a wedged
+// connection could hang the worker indefinitely.
 function withDeadline(promise, ms, label) {
   let timer;
   const guard = new Promise((_, reject) => {
@@ -136,9 +155,13 @@ export async function runQuery(source, execSql, timeoutMs) {
       limit,
       'Consulta ao ERP',
     ).catch(async (e) => {
-      // Fecha a conexão para que a próxima tentativa abra outra em vez de reusar uma travada.
-      try { request?.cancel(); } catch {}
-      await discard(source);
+      // Erro devolvido pelo próprio SQL Server (EREQUEST): a conexão está boa e continua em uso.
+      // Nos demais (rede, tempo esgotado), fecha para a próxima tentativa abrir outra em vez de
+      // reusar uma conexão travada.
+      if (e?.code !== 'EREQUEST') {
+        try { request?.cancel(); } catch {}
+        await discard(source);
+      }
       throw e;
     });
   };

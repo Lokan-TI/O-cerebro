@@ -11,11 +11,11 @@ import ProdutosTable from "@/components/produtos/ProdutosTable";
 const SORTS = { valor_estoque: "Valor em estoque", saldo: "Saldo", receita: "Receita", manutencao: "Manutenção", resultado: "Resultado" };
 
 export default function Produtos() {
-  const { selectedSource } = useErpSource();
+  const { selectedSource, loading: sourcesLoading } = useErpSource();
   const [data, setData] = useState(null);
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [familia, setFamilia] = useState("");
   const [empresa, setEmpresa] = useState("");
@@ -29,7 +29,8 @@ export default function Produtos() {
     catch (e) { setError(e?.response?.data?.error || e.message); }
     setLoading(false); setMsg(null);
   };
-  useEffect(() => { load(); }, [sourceId]);
+  // Espera a base escolhida ser conhecida: antes disso a tela carregava duas vezes, ao mesmo tempo.
+  useEffect(() => { if (!sourcesLoading) load(); }, [sourceId, sourcesLoading]);
 
   const all = data?.produtos || [];
   const familias = useMemo(() => [...new Set(all.map((p) => p.familia))].sort(), [all]);
