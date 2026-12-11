@@ -6,25 +6,6 @@ import sql from 'npm:mssql@10.0.1';
 // request"). Por isso não se usa sql.connect, que guarda uma conexão global para todos os pedidos.
 const sessions = new WeakMap();
 
-// O pool do mssql abre uma conexão só para testar a configuração e a fecha antes da primeira
-// consulta. Aqui essa conexão é aproveitada, e cada pedido abre uma conexão em vez de duas.
-class RequestPool extends sql.ConnectionPool {
-  _poolDestroy(connection) {
-    if (this._connecting) {
-      this._probe = connection;
-      return Promise.resolve();
-    }
-    return super._poolDestroy(connection);
-  }
-
-  _poolCreate() {
-    const probe = this._probe;
-    if (!probe) return super._poolCreate();
-    this._probe = null;
-    return Promise.resolve(probe);
-  }
-}
-
 // P0-01 — credential resolution order:
 //   1. password_secret_name → platform secret (correct form)
 //   2. source.password      → DEPRECATED plaintext column, kept only for sources
@@ -97,7 +78,7 @@ export function buildConfig(source) {
 function openPool(source, config) {
   let entry = sessions.get(source);
   if (!entry) {
-    const pool = new RequestPool({
+    const pool = new sql.ConnectionPool({
       ...config,
       connectionTimeout: 10000,
       pool: { max: 1, min: 0, idleTimeoutMillis: 30000 },
