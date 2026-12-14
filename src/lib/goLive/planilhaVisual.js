@@ -24,11 +24,20 @@ export function larguras(colunas, linhas) {
 export const janelaDe = (alturaTela) => Math.ceil(alturaTela / ALTURA) + 30;
 export const blocoDe = (rolagem) => Math.max(0, Math.floor(rolagem / ALTURA / 10) * 10 - 10);
 
-// Filtro como o do Excel: em cada coluna com filtro ficam só os contratos cujo valor está entre os marcados.
+// Valores de uma célula no filtro. A célula de data que traz uma data por item do projeto (separadas por " · ")
+// ou por projeto do contrato (" | ") vale por cada data dela, e "—" é o item sem data: marcar um dia mostra todo
+// contrato que tem esse dia. As outras células valem pelo texto inteiro.
+const VARIAS_DATAS = /^(\d{2}\/\d{2}\/\d{4}|—)( [·|] (\d{2}\/\d{2}\/\d{4}|—))+$/;
+function valoresDaCelula(coluna, l) {
+  const t = coluna.texto(l) || "";
+  return VARIAS_DATAS.test(t) ? [...new Set(t.split(/ [·|] /))] : [t];
+}
+
+// Filtro como o do Excel: em cada coluna com filtro ficam só os contratos com algum valor entre os marcados.
 // "menos" deixa de fora o filtro de uma coluna, para listar os valores que ela ainda pode mostrar.
 export function filtrarValores(linhas, colunas, filtros, menos) {
   const ativos = colunas.filter((c) => filtros[c.id] && c.id !== menos).map((c) => [c, new Set(filtros[c.id])]);
-  return ativos.length ? linhas.filter((l) => ativos.every(([c, marcados]) => marcados.has(c.texto(l) || ""))) : linhas;
+  return ativos.length ? linhas.filter((l) => ativos.every(([c, marcados]) => valoresDaCelula(c, l).some((v) => marcados.has(v)))) : linhas;
 }
 
 // Ordem dos valores na lista do filtro: datas pela data, valores em reais e números pelo número e, depois deles,
@@ -48,10 +57,7 @@ function ordenar(a, b) {
 // Valores distintos de uma coluna, em ordem, com quantos contratos têm cada um. O vazio vem por último.
 export function valoresDe(linhas, coluna) {
   const conta = new Map();
-  for (const l of linhas) {
-    const v = coluna.texto(l) || "";
-    conta.set(v, (conta.get(v) || 0) + 1);
-  }
+  for (const l of linhas) for (const v of valoresDaCelula(coluna, l)) conta.set(v, (conta.get(v) || 0) + 1);
   return [...conta].map(([valor, qtd]) => ({ valor, qtd })).sort((a, b) => !a.valor - !b.valor || ordenar(a.valor, b.valor));
 }
 
