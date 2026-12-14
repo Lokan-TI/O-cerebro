@@ -1,5 +1,6 @@
 import { CADASTRO } from "./regras";
 import { br } from "./formato";
+import { COLUNA_DE_DATA } from "./parseExtracao";
 
 const RESULTADO = Object.fromEntries(CADASTRO.map((c) => [c.id, c.label]));
 const distintos = (lista) => [...new Set(lista.filter(Boolean))].join(" | ");
@@ -20,7 +21,8 @@ export const COLUNAS_PAINEL = [
   { id: "resultado", label: "Resultado", texto: (l) => RESULTADO[l.cadastro] },
 ];
 
-export const colunasTotvs = (nomes) => nomes.map((nome) => ({ id: `t:${nome}`, label: nome, totvs: true, texto: (l) => distintos(l.projetos.map((p) => p.bruto[nome])) }));
+// "datas" marca a coluna de data: a célula dela traz uma data por item ou por projeto.
+export const colunasTotvs = (nomes) => nomes.map((nome) => ({ id: `t:${nome}`, label: nome, totvs: true, datas: COLUNA_DE_DATA.test(nome), texto: (l) => distintos(l.projetos.map((p) => p.bruto[nome])) }));
 
 // Leva a coluna "de" para o lugar da coluna "para". Devolve a mesma lista quando não há o que mudar.
 export function moverColuna(ids, de, para) {

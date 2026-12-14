@@ -24,13 +24,12 @@ export function larguras(colunas, linhas) {
 export const janelaDe = (alturaTela) => Math.ceil(alturaTela / ALTURA) + 30;
 export const blocoDe = (rolagem) => Math.max(0, Math.floor(rolagem / ALTURA / 10) * 10 - 10);
 
-// Valores de uma célula no filtro. A célula de data que traz uma data por item do projeto (separadas por " · ")
-// ou por projeto do contrato (" | ") vale por cada data dela, e "—" é o item sem data: marcar um dia mostra todo
-// contrato que tem esse dia. As outras células valem pelo texto inteiro.
-const VARIAS_DATAS = /^(\d{2}\/\d{2}\/\d{4}|—)( [·|] (\d{2}\/\d{2}\/\d{4}|—))+$/;
+// Valores de uma célula no filtro. Na coluna de data ("datas") a célula traz uma data por item do projeto
+// (separadas por " · ") ou por projeto do contrato (" | ") e vale por cada data dela; "—" é o item sem data.
+// Assim marcar um dia mostra todo contrato que tem esse dia. Nas outras colunas vale o texto inteiro.
 function valoresDaCelula(coluna, l) {
   const t = coluna.texto(l) || "";
-  return VARIAS_DATAS.test(t) ? [...new Set(t.split(/ [·|] /))] : [t];
+  return coluna.datas ? [...new Set(t.split(/ [·|] /))] : [t];
 }
 
 // Filtro como o do Excel: em cada coluna com filtro ficam só os contratos com algum valor entre os marcados.

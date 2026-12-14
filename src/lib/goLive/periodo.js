@@ -1,12 +1,15 @@
 // Período dos indicadores: { de, ate } em AAAA-MM-DD. A ponta vazia fica em aberto.
 
-// Enquanto o ano é digitado o campo de data passa por 0002, 0020 e 0202: data inteira é a de ano com 4 dígitos.
-const inteira = (dia) => dia >= "1000-01-01";
+// A data de um campo como ela vale. O ano digitado com 2 dígitos (26) é 2026; com 3 (o campo passa por 0202
+// enquanto o ano de 4 dígitos é digitado) ainda não é data.
+function inteira(dia) {
+  const ano = Number(dia.slice(0, 4));
+  return !dia || (ano >= 100 && ano < 1000) ? "" : ano < 100 ? `20${dia.slice(2)}` : dia;
+}
 
-// O período com uma das pontas ("de" ou "ate") trocada. As duas podem ser trocadas em qualquer ordem: a data nova
-// que passa da outra ponta fica valendo e a outra ponta abre, em vez de o período ficar invertido e sem nada.
-export function trocarPonta(periodo, ponta, dia) {
-  const novo = { ...periodo, [ponta]: dia };
-  if (novo.de && novo.ate && novo.de > novo.ate && inteira(dia)) novo[ponta === "de" ? "ate" : "de"] = "";
-  return novo;
+// O período que vale para as datas dos dois campos: da mais antiga à mais recente, em qualquer campo que cada uma
+// esteja. Assim um campo não trava o outro e o período nunca fica invertido, sem nada dentro.
+export function emOrdem({ de, ate }) {
+  const [a, b] = [inteira(de), inteira(ate)];
+  return a && b && a > b ? { de: b, ate: a } : { de: a, ate: b };
 }

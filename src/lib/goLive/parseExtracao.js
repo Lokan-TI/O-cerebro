@@ -4,10 +4,10 @@ import { br, brl } from "./formato";
 
 // Célula da planilha como texto de tela: data em DD/MM/AAAA, total do projeto em reais, os outros números como a
 // planilha os escreve (vírgula decimal) e, na célula com um item por linha, os itens separados por " · ".
-const DATA = /^(Dt\.|Ult\.?\s*Fatur)/i;
+export const COLUNA_DE_DATA = /^(Dt\.|Ult\.?\s*Fatur)/i; // as colunas de data, pelo título
 const TOTAL = /^(Val\.|Tot\.|Mensal)/i;
 function celula(coluna, v) {
-  if (typeof v === "number") return DATA.test(coluna) ? br(dia(v)) : TOTAL.test(coluna) ? brl(v) : String(Number(v.toFixed(6))).replace(".", ",");
+  if (typeof v === "number") return COLUNA_DE_DATA.test(coluna) ? br(dia(v)) : TOTAL.test(coluna) ? brl(v) : String(Number(v.toFixed(6))).replace(".", ",");
   return s(v).replace(/\s*\r?\n\s*/g, " · ");
 }
 
