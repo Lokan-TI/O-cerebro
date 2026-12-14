@@ -28,7 +28,9 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
   const { naoEfetivados, efetivados, comOutroStatus, foraDaExtracao, naoFaturados, clientes, alcance } = indicadores;
   // Quanto do que há nas planilhas o período cobre: mostra que ele está valendo mesmo quando os cards não mudam.
   const cobreTudo = alcance.noPeriodo === alcance.faturas && naoEfetivados.length === alcance.naoEfetivados;
-  const cobertura = `No período: ${fmtNum(alcance.noPeriodo)} das ${fmtNum(alcance.faturas)} faturas emitidas · ${fmtNum(naoEfetivados.length)} dos ${fmtNum(alcance.naoEfetivados)} contratos não efetivados${cobreTudo ? " · ele cobre tudo o que há nas planilhas: os cards ficam iguais aos de todo o período" : ""}`;
+  const cobertura = cobreTudo
+    ? `O período cobre todas as ${fmtNum(alcance.faturas)} faturas do relatório e os ${fmtNum(alcance.naoEfetivados)} contratos não efetivados: os cards ficam iguais aos de todo o período.`
+    : `No período: ${fmtNum(alcance.noPeriodo)} das ${fmtNum(alcance.faturas)} faturas do relatório · ${fmtNum(naoEfetivados.length)} dos ${fmtNum(alcance.naoEfetivados)} contratos não efetivados`;
   const legado = clientes.filter((c) => c.legado);
   const subaba = SUBABA[lista];
   const [comLegado, semLegado] = [efetivados.filter((p) => p.legado), efetivados.filter((p) => !p.legado)];
@@ -47,7 +49,7 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
       <div className="flex flex-wrap items-center gap-3">
         <PeriodoFiltro periodo={periodo} onPeriodo={onPeriodo} alcance={alcance} />
         <span className="text-xs text-golive-muted">{filial ? `Filial ${filial}` : "Todas as filiais"}</span>
-        {(periodo.de || periodo.ate) && <span className={`text-xs tabular-nums ${cobreTudo ? "text-golive-warn" : "text-golive-muted"}`}>{cobertura}</span>}
+        {!!(periodo.de || periodo.ate) && <p className={`order-last w-full text-xs tabular-nums ${cobreTudo ? "text-golive-warn" : "text-golive-muted"}`}>{cobertura}</p>}
         <div className="ml-auto"><IndicadoresNota /></div>
       </div>
       <IndicadoresKpis {...indicadores} selecionado={lista} onSelecionar={onLista} />

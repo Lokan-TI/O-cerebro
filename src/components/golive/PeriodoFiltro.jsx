@@ -14,7 +14,7 @@ const ULTIMO_DIA = "9999-12-31";
 // Período da análise: as duas datas são opcionais e valem inclusive. Sem nenhuma, entra a extração inteira.
 // Enquanto as datas são escolhidas ou digitadas os dois campos ficam por conta do navegador e nada muda no painel:
 // elas são lidas juntas e postas em ordem (ver emOrdem) em "Aplicar período" ou quando a janela fecha.
-// "alcance" traz a primeira e a última emissão de fatura do relatório em uso.
+// "alcance" traz a primeira e a última emissão das faturas que há na filial.
 export default function PeriodoFiltro({ periodo, onPeriodo, alcance }) {
   const [aberta, setAberta] = useState(false);
   const form = useRef(null);
@@ -37,7 +37,7 @@ export default function PeriodoFiltro({ periodo, onPeriodo, alcance }) {
             <label className={linha}>De <input type="date" name="de" defaultValue={periodo.de} max={ULTIMO_DIA} className={campo} /></label>
             <label className={linha}>Até <input type="date" name="ate" defaultValue={periodo.ate} max={ULTIMO_DIA} className={campo} /></label>
             <button type="submit" className="w-full rounded-lg bg-golive-accent px-3 py-2 text-sm font-medium text-golive-bg transition-opacity hover:opacity-90">Aplicar período</button>
-            {alcance.de && <p className="text-xs text-golive-ink">As faturas emitidas vão de {br(alcance.de)} a {br(alcance.ate)}.</p>}
+            {alcance.de && <p className="text-xs text-golive-ink">Há faturas emitidas de {br(alcance.de)} a {br(alcance.ate)}.</p>}
             <p className="text-xs text-golive-muted">Vale a data de inclusão do contrato nos não efetivados e a data de emissão da fatura nos efetivados com faturamento, no faturado e nas faturas a auditar. Os ainda não faturados não têm data e não seguem o período. Sem datas, entra tudo. As duas datas valem em qualquer ordem: o período vai da mais antiga à mais recente.</p>
           </form>
         </PopoverContent>
