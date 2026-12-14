@@ -69,7 +69,15 @@ export function indicadores({ linhas, diretos, foraDaExtracao: semProjeto }, fil
   const naoFaturados = daFilial.filter((p) => p.status === "Efetivado" && (p.semFatura.length || !p.faturas.length))
     .map((p) => ({ ...p, pend: p.semFatura, pendValor: soma(p.semFatura, (i) => i.valor), pendProx: p.semFatura.map((i) => i.prox).filter(Boolean).sort()[0] || "" }))
     .sort((a, b) => b.pendValor - a.pendValor || a.nome.localeCompare(b.nome, "pt-BR"));
-  return { naoEfetivados, efetivados, comOutroStatus: comOutroStatus.sort(porValor), foraDaExtracao, semFaturamento, naoFaturados, clientes };
+  // alcance: quanto do que há na filial o período cobre. As faturas emitidas (cada uma conta uma vez) com as que
+  // caem no período, a primeira e a última emissão delas e os não efetivados sem olhar o período.
+  const emitidas = new Map([...daFilial, ...semProjeto.filter((p) => !filial || p.filial === filial)].flatMap((p) => p.faturas.map((f) => [`${p.filial}|${f.numero}`, f.emissao])));
+  const emissoes = [...emitidas.values()].filter(Boolean).sort();
+  const alcance = {
+    faturas: emitidas.size, noPeriodo: [...emitidas.values()].filter((d) => noPeriodo(d, periodo)).length,
+    naoEfetivados: daFilial.filter((p) => p.status !== "Efetivado").length, de: emissoes[0] || "", ate: emissoes[emissoes.length - 1] || "",
+  };
+  return { naoEfetivados, efetivados, comOutroStatus: comOutroStatus.sort(porValor), foraDaExtracao, semFaturamento, naoFaturados, clientes, alcance };
 }
 
 // Busca das listas dos indicadores (clientes com faturamento e contratos): nome, CNPJ ou CPF (com ou sem

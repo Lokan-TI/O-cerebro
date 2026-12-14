@@ -25,7 +25,10 @@ const ABRE = { nao_efetivados: "nao_efetivados", contratos: "efetivados", a_fatu
 // clientes legado) e as faturas a auditar (as de contrato em digitação ou perdido e as de projeto que não está na
 // extração). O card clicado abre a lista dele. "Exportar Excel" baixa a lista aberta inteira, em tabela.
 export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista, onLista, filial, busca }) {
-  const { naoEfetivados, efetivados, comOutroStatus, foraDaExtracao, naoFaturados, clientes } = indicadores;
+  const { naoEfetivados, efetivados, comOutroStatus, foraDaExtracao, naoFaturados, clientes, alcance } = indicadores;
+  // Quanto do que há nas planilhas o período cobre: mostra que ele está valendo mesmo quando os cards não mudam.
+  const cobreTudo = alcance.noPeriodo === alcance.faturas && naoEfetivados.length === alcance.naoEfetivados;
+  const cobertura = `No período: ${fmtNum(alcance.noPeriodo)} das ${fmtNum(alcance.faturas)} faturas emitidas · ${fmtNum(naoEfetivados.length)} dos ${fmtNum(alcance.naoEfetivados)} contratos não efetivados${cobreTudo ? " · ele cobre tudo o que há nas planilhas: os cards ficam iguais aos de todo o período" : ""}`;
   const legado = clientes.filter((c) => c.legado);
   const subaba = SUBABA[lista];
   const [comLegado, semLegado] = [efetivados.filter((p) => p.legado), efetivados.filter((p) => !p.legado)];
@@ -42,8 +45,9 @@ export default function IndicadoresView({ indicadores, periodo, onPeriodo, lista
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <PeriodoFiltro periodo={periodo} onPeriodo={onPeriodo} />
+        <PeriodoFiltro periodo={periodo} onPeriodo={onPeriodo} alcance={alcance} />
         <span className="text-xs text-golive-muted">{filial ? `Filial ${filial}` : "Todas as filiais"}</span>
+        {(periodo.de || periodo.ate) && <span className={`text-xs tabular-nums ${cobreTudo ? "text-golive-warn" : "text-golive-muted"}`}>{cobertura}</span>}
         <div className="ml-auto"><IndicadoresNota /></div>
       </div>
       <IndicadoresKpis {...indicadores} selecionado={lista} onSelecionar={onLista} />
