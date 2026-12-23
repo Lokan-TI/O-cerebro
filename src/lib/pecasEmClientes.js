@@ -48,14 +48,18 @@ export function resumir(dados, familia) {
     comItens.add(cdItem);
     if (!(item.peso > 0)) semPeso.add(cdItem);
   }
+  const lista = doMaisPesado(clientes).map((c, i) => ({ ...c, posicao: i + 1, contratos: c.contratos.size, itens: doMaisPesado(c.itens) }));
+  // Toneladas por cliente: a média e a mediana (metade dos clientes tem até esse peso).
+  const meio = lista.length >> 1;
+  const mediana = !lista.length ? 0 : lista.length % 2 ? lista[meio].kg : (lista[meio - 1].kg + lista[meio].kg) / 2;
   return {
-    clientes: doMaisPesado(clientes).map((c) => ({ ...c, contratos: c.contratos.size, itens: doMaisPesado(c.itens) })),
+    clientes: lista,
     familias: FAMILIAS.slice(1).map(([id, nome]) => {
       const dela = doMaisPesado(grupos).filter((g) => g.familia === id);
       return { id, nome, grupos: dela, ...dela.reduce(somar, novo()) };
     }).filter((f) => f.grupos.length),
     unidades: doMaisPesado(unidades),
-    total: { ...total, contratos: emContratos.size, itens: comItens.size, itensSemPeso: semPeso.size },
+    total: { ...total, clientes: lista.length, contratos: emContratos.size, itens: comItens.size, itensSemPeso: semPeso.size, media: lista.length ? total.kg / lista.length : 0, mediana },
   };
 }
 

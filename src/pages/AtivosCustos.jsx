@@ -6,6 +6,7 @@ import AtivosKpiCards from "@/components/ativos/AtivosKpiCards";
 import AtivosHierarquia from "@/components/ativos/AtivosHierarquia";
 import FamiliaComparativo from "@/components/ativos/FamiliaComparativo";
 import EstoqueEstruturasPanel from "@/components/ativos/EstoqueEstruturasPanel";
+import PecasEmClientesPanel from "@/components/ativos/PecasEmClientesPanel";
 import CapexOpexPanel from "@/components/ativos/CapexOpexPanel";
 import ManutencaoVsDepreciacao from "@/components/ativos/ManutencaoVsDepreciacao";
 import QueryInspector from "@/components/erp/QueryInspector";
@@ -17,6 +18,8 @@ export default function AtivosCustos() {
   const [itemData, setItemData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Fonte cuja consulta de estoque já terminou: só então começa a das peças em clientes.
+  const [estoqueDe, setEstoqueDe] = useState(null);
 
   const sourceId =
     selectedSource?.id && selectedSource.id !== ALL_SOURCES_ID ? selectedSource.id : undefined;
@@ -83,7 +86,8 @@ export default function AtivosCustos() {
         </div>
       )}
 
-      <EstoqueEstruturasPanel sourceId={sourceId} />
+      <EstoqueEstruturasPanel sourceId={sourceId} onCarregado={(id) => setEstoqueDe(id || "matriz")} />
+      <PecasEmClientesPanel sourceId={sourceId} enabled={estoqueDe === (sourceId || "matriz")} />
 
       {loading && !data && (
         <div className="text-gray-500 text-center py-16">Levantando ativos, manutenções e contas pagas…</div>

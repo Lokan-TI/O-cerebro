@@ -5,7 +5,9 @@ import EstoqueFamiliaCard from "@/components/ativos/EstoqueFamiliaCard";
 import QueryInspector from "@/components/erp/QueryInspector";
 import { Layers, RefreshCw, AlertTriangle } from "lucide-react";
 
-export default function EstoqueEstruturasPanel({ sourceId }) {
+// onCarregado avisa que a consulta do estoque terminou (com ou sem erro) e de qual fonte ela era, para a próxima
+// consulta ao Sisloc só começar depois.
+export default function EstoqueEstruturasPanel({ sourceId, onCarregado }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -23,6 +25,7 @@ export default function EstoqueEstruturasPanel({ sourceId }) {
       setError("Não foi possível consultar o estoque agora. Detalhe: " + String(e?.message || e).slice(0, 200));
     } finally {
       setLoading(false);
+      onCarregado?.(sourceId);
     }
   };
 
